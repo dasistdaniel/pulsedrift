@@ -1,0 +1,15 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scenes/enemies/heavy_turret.gd" id="1_turret"]
+[ext_resource type="PackedScene" path="res://assets/models/heavy_turret.glb" id="2_model"]
+
+[node name="HeavyTurret" type="Node3D"]
+script = ExtResource("1_turret")
+base_hp = 22.0
+radius = 0.55
+score_value = 400
+kill_on_contact = false
+fx_color = Color(1, 0.75, 0.15, 1)
+
+[node name="Model" parent="." instance=ExtResource("2_model")]
+transform = Transform3D(1.3, 0, 0, 0, 1.3, 0, 0, 0, 1.3, 0, 0, 0)

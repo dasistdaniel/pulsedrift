@@ -1,0 +1,15 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scenes/enemies/dasher.gd" id="1_script"]
+[ext_resource type="PackedScene" path="res://assets/models/dasher.glb" id="2_model"]
+
+[node name="Dasher" type="Node3D"]
+script = ExtResource("1_script")
+base_hp = 4.0
+radius = 0.45
+score_value = 120
+kill_on_contact = true
+fx_color = Color(1, 0.82, 0.15, 1)
+
+[node name="Model" parent="." instance=ExtResource("2_model")]
+transform = Transform3D(1.2, 0, 0, 0, 1.2, 0, 0, 0, 1.2, 0, 0, 0)

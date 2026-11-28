@@ -1,0 +1,78 @@
+# Pulse Drift
+
+Casual Bullet Hell / Arcade Roguelite – Godot 4.7, siehe [pulse_drift_gdd_md.md](pulse_drift_gdd_md.md).
+
+## Starten
+
+```bash
+godot --path .            # Spiel
+godot -e --path .         # Editor
+```
+
+Steuerung: Maus bewegen = ausweichen · LMB = Offensiv-Powerup · RMB = Defensiv-Powerup · F11 oder Alt+Enter = Vollbild · Esc = Pausenmenü (Weiter / Einstellungen / Hauptmenü), pausiert auch automatisch bei Fokusverlust.
+
+## Assets neu erzeugen
+
+| Was | Befehl |
+|---|---|
+| 3D-Modelle (Blender muss laufen, MCP-Addon verbunden) | `python3 tools/blender_bridge.py tools/blender_models.py` |
+| 5 Musik-Tracks + SFX (numpy) | `python3 tools/synth_audio.py` |
+| Automatischer Spieltest mit Screenshots | `godot --path . -- --autotest=/pfad/zu/ordner` |
+| Boss-Test (Welle 5, alle Phasen) | `godot --path . -- --autotest=/pfad/zu/ordner --boss` |
+| Hauptmenü & Einstellungen | `godot --path . -- --autotest=/pfad/zu/ordner --menu` |
+| Pausenmenü (Esc-Ablauf) | `godot --path . -- --autotest=/pfad/zu/ordner --pause` |
+| Legendäre Karten | `godot --path . -- --autotest=/pfad/zu/ordner --legend` |
+| Schiff ohne Gegner (Flugrichtung, Ruhe bei Zittern) | `godot --path . -- --autotest=/pfad/zu/ordner --ship` |
+| Gegner-Mix, Musikwechsel, Game Over → Menü | `godot --path . -- --autotest=/pfad/zu/ordner --enemies` |
+
+`.mcp.json` registriert den `blender-mcp`-Server für Claude Code. `tools/blender_bridge.py` spricht dasselbe Addon direkt über den Socket `localhost:9876` an.
+
+## Architektur
+
+- `scripts/settings.gd` (Autoload): Vollbild, Musik-/Effekt-Lautstärke (Audio-Busse), Screen-Shake → `user://settings.cfg`
+- `scenes/ui/main_menu.tscn`: Hauptmenü (Spielen / Einstellungen / Beenden)
+
+- `scripts/game_manager.gd` (Autoload): Zustände, Wellen, Stats, Slots, Hitstop
+- `scripts/beat_sync.gd` (Autoload): Musik-Director und 135-BPM-Uhr aus der Audio-Wiedergabe → `beat_hit`. Tracks wechseln taktgenau: Menü-Set, Gameplay-Set (rotiert alle ~57 s), Boss-Set.
+- `scripts/sfx.gd` (Autoload): SFX-Pool
+- `scenes/main.tscn`: SubViewport 640×360 (Nearest-Neighbor, ×3 auf 1080p) + UI-Layer
+- `scenes/arena.tscn`: Kamera-Rig, Gitter-Shader, Bullet-System, FX, Gegner, Pickups
+- `scripts/bullet_system.gd`: alle Projektile datengetrieben + MultiMesh (statt einer Szene pro Bullet)
+
+## Abweichungen vom GDD
+
+- Bullets laufen über ein einziges MultiMesh-System statt über `player_bullet.tscn`/`enemy_bullet.tscn`, damit Hunderte Bullets flüssig bleiben.
+- Glow: Intensität 0.8 wie im GDD, Bloom aber nur 0.08 statt 0.3, sonst wird die ganze Arena milchig und die Bullets verlieren ihre Farbe.
+- Die Maus-Projektion rechnet mit der unverwackelten Basis-Kamera, damit Screen-Shake das Schiff nicht zittern lässt.
+
+## Heavy / Mini-Boss „Dreadnought“
+
+Jede 5. Welle ist eine Boss-Welle: Der Heavy kommt mit Vorwarnung von oben, dazu einige Swarmer als Eskorte.
+
+1. **Schildphase:** Der Kern ist geschützt. 4 zerstörbare Geschütztürme feuern gezielte 3er-Salven, versetzt auf jeden 4. Beat. Der Kern selbst feuert langsame Ringe. Das Auto-Aim bevorzugt ungeschützte Ziele.
+2. **Kern verwundbar:** Sind alle Türme zerstört, bricht der Schild (Hitstop und Banner). Dann kommen Doppel-Spiralen und gezielte Fächer.
+3. **Kern instabil** (unter 40 % HP): Ringe auf jeden 2. Beat, Fächer, Spiralen. Der Boss bewegt sich schneller und pulsiert rot.
+
+Bei der Zerstörung laufen Kettenexplosionen, alle Gegner-Bullets werden zu Punkten, es gibt 5000 Punkte und zwei garantierte Powerups. Phase-Shield-Kontakt richtet am Boss nur Dauerschaden an und tötet ihn nicht sofort.
+
+## Gegner
+
+| Gegner | Ab Welle | Verhalten |
+|---|---|---|
+| Swarmer (rot) | 1 | Schnelle Kamikaze-Drohne mit begrenztem Wendekreis |
+| Spinner (magenta) | 1 | Muster auf den Beat (Ring, Fächer, Spirale, Blume) mit Telegraph |
+| Dasher (gelb) | 2 | Zeigt 2 Beats lang eine gestrichelte Ziellinie, sticht dann auf dem Beat bis zur Wand |
+| Splitter (violett) | 3 | Träge und zäh, zerfällt beim Tod in 3 Mini-Swarmer |
+| Sniper (grün) | 4 | Verfolgt dich träge mit dem Laser, rastet 1 Beat vorher ein und feuert dann eine schnelle 5er-Salve |
+| Heavy (orange) | 5, 10, … | Mini-Boss, siehe unten |
+
+## Legendäre Karten
+
+Sie erscheinen ab Welle 3 im Draft (Gewicht 3,5 gegenüber 60 für „Gewöhnlich“), jede höchstens einmal pro Run. Im Draft leuchten sie golden, dazu kommt eine Fanfare.
+
+| Karte | Effekt |
+|---|---|
+| Beat Drop | Auf jeden 4. Beat ein Ring aus 16 Projektilen (+1 Durchschlag) |
+| Phönix-Kern | Einmal pro Run: Ein tödlicher Treffer lässt dich mit 1 HP überleben, dazu EMP und 3 s Unverwundbarkeit. Im HUD zeigt ein goldenes „PHÖNIX“, dass er bereit ist. |
+| Streif-Reaktor | Bullets, die knapp an der Hitbox vorbeifliegen, geben +5 Punkte. Nach 40 Streifern gibt es ein Offensiv-Powerup (Ladeleiste unter dem LMB-Slot). |
+| Echo-Drohne | Umkreist das Schiff und feuert mit halber Feuerrate auf den nächsten Gegner |

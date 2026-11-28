@@ -1,0 +1,15 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scenes/enemies/splitter.gd" id="1_script"]
+[ext_resource type="PackedScene" path="res://assets/models/splitter.glb" id="2_model"]
+
+[node name="Splitter" type="Node3D"]
+script = ExtResource("1_script")
+base_hp = 6.0
+radius = 0.65
+score_value = 150
+kill_on_contact = true
+fx_color = Color(0.75, 0.3, 1, 1)
+
+[node name="Model" parent="." instance=ExtResource("2_model")]
+transform = Transform3D(1.25, 0, 0, 0, 1.25, 0, 0, 0, 1.25, 0, 0, 0)

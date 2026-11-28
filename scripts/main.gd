@@ -1,0 +1,66 @@
+extends Node
+## Wurzel: Pixel-Viewport, Maus→Welt-Projektion und Eingaben (nur Maus im Gameplay).
+
+@onready var view: SubViewportContainer = $GameView
+@onready var hud: Control = $UI/HUD
+
+
+var _autotest := false
+
+func _ready() -> void:
+	GameManager.set_state(GameManager.State.TITLE)
+	for arg in OS.get_cmdline_user_args():
+		if arg.begins_with("--autotest="):
+			var t: Node = load("res://tools/autotest.gd").new()
+			t.out_dir = arg.get_slice("=", 1)
+			if "--boss" in OS.get_cmdline_user_args():
+				t.use_boss_steps()
+			if "--enemies" in OS.get_cmdline_user_args():
+				t.use_enemy_steps()
+			if "--menu" in OS.get_cmdline_user_args():
+				t.use_menu_steps()
+			if "--pause" in OS.get_cmdline_user_args():
+				t.use_pause_steps()
+			if "--ship" in OS.get_cmdline_user_args():
+				t.use_ship_steps()
+			if "--legend" in OS.get_cmdline_user_args():
+				t.use_legend_steps()
+			if "--beamdraft" in OS.get_cmdline_user_args():
+				t.use_beam_draft_steps()
+			add_child(t)
+			_autotest = true
+
+
+func _process(_delta: float) -> void:
+	if _autotest:
+		return
+	# Projektion auf die Spielfläche (Y = 0). Bei orthografischer Top-Down-Kamera ist der Raycast
+	# eine lineare Abbildung; wir rechnen mit der unverwackelten Basis-Kamera, damit Screen-Shake
+	# und Beat-Zoom das Schiff nicht zittern lassen.
+	var n := view.get_local_mouse_position() / view.size
+	GameManager.mouse_world = Vector3((n.x - 0.5) * 32.0, 0.0, (n.y - 0.5) * 18.0)
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if event is InputEventMouseButton and event.pressed:
+		match GameManager.state:
+			GameManager.State.PLAYING:
+				if event.button_index == MOUSE_BUTTON_LEFT:
+					GameManager.use_offense()
+				elif event.button_index == MOUSE_BUTTON_RIGHT:
+					GameManager.use_defense()
+			GameManager.State.GAME_OVER:
+				if event.button_index == MOUSE_BUTTON_LEFT and hud.can_restart():
+					Sfx.play("ui_select", -4.0, 0.0)
+					GameManager.to_title()
+	elif event is InputEventKey and event.pressed and not event.echo:
+		if event.keycode == KEY_ESCAPE:
+			if GameManager.state == GameManager.State.PLAYING:
+				GameManager.pause()
+				get_viewport().set_input_as_handled()
+
+
+## Fenster verliert den Fokus (Alt+Tab o. Ä.) → automatisch pausieren.
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_APPLICATION_FOCUS_OUT and not _autotest:
+		GameManager.pause()

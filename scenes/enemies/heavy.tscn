@@ -1,0 +1,17 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scenes/enemies/heavy.gd" id="1_heavy"]
+[ext_resource type="PackedScene" path="res://assets/models/heavy_hull.glb" id="2_model"]
+
+[node name="Heavy" type="Node3D"]
+script = ExtResource("1_heavy")
+base_hp = 160.0
+radius = 1.5
+score_value = 5000
+big = true
+kill_on_contact = false
+fx_color = Color(1, 0.45, 0.1, 1)
+
+[node name="Model" parent="." instance=ExtResource("2_model")]
+
+[node name="Turrets" type="Node3D" parent="."]

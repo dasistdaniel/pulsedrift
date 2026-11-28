@@ -1,0 +1,15 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scenes/enemies/spinner.gd" id="1_spinner"]
+[ext_resource type="PackedScene" path="res://assets/models/spinner.glb" id="2_model"]
+
+[node name="Spinner" type="Node3D"]
+script = ExtResource("1_spinner")
+base_hp = 30.0
+radius = 1.0
+score_value = 500
+big = true
+kill_on_contact = false
+fx_color = Color(1, 0.2, 0.8, 1)
+
+[node name="Model" parent="." instance=ExtResource("2_model")]

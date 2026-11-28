@@ -1,0 +1,15 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scenes/enemies/sniper.gd" id="1_script"]
+[ext_resource type="PackedScene" path="res://assets/models/sniper.glb" id="2_model"]
+
+[node name="Sniper" type="Node3D"]
+script = ExtResource("1_script")
+base_hp = 8.0
+radius = 0.6
+score_value = 200
+kill_on_contact = false
+fx_color = Color(0.3, 1, 0.45, 1)
+
+[node name="Model" parent="." instance=ExtResource("2_model")]
+transform = Transform3D(1.0, 0, 0, 0, 1.0, 0, 0, 0, 1.0, 0, 0, 0)
