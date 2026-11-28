@@ -8,6 +8,7 @@ const ROW_COLOR := Color(0.75, 0.8, 0.95)
 const HIGHLIGHT := Color(0.2, 0.9, 1.0)
 
 var highlight := -1
+var key := "normal"         ## welche Liste angezeigt wird
 var font_size := 30
 var _rows: Array = []
 var _t := 0.0
@@ -20,10 +21,12 @@ func _ready() -> void:
 
 func refresh() -> void:
 	for c in get_children():
+		remove_child(c)  # sofort raus, damit umgebende Container korrekt neu messen
 		c.queue_free()
 	_rows.clear()
 	add_child(_row("PLATZ", "NAME", "PUNKTE", "WELLE", UiTheme.DIM, int(font_size * 0.65)))
-	if Highscores.entries.is_empty():
+	var entries := Highscores.list(key)
+	if entries.is_empty():
 		var empty := Label.new()
 		empty.text = "NOCH KEINE EINTRÄGE\nSPIEL EINEN RUN!"
 		empty.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -32,8 +35,8 @@ func refresh() -> void:
 		empty.custom_minimum_size = Vector2(0, 160)
 		empty.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		add_child(empty)
-	for i in Highscores.entries.size():
-		var e: Dictionary = Highscores.entries[i]
+	for i in entries.size():
+		var e: Dictionary = entries[i]
 		var c: Color = RANK_COLORS[i] if i < 3 else ROW_COLOR
 		var r := _row("%2d." % (i + 1), e.name, "%08d" % e.score, "%d" % e.wave, c, font_size)
 		_rows.append(r)

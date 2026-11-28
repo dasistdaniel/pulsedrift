@@ -5,6 +5,7 @@ class_name HighscorePanel
 signal closed
 
 var _table: HighscoreTable
+var _tabs: Array = []
 
 
 func _ready() -> void:
@@ -25,6 +26,24 @@ func _ready() -> void:
 	title.add_theme_font_size_override("font_size", 44)
 	title.add_theme_color_override("font_color", Color(1.0, 0.8, 0.2))
 	v.add_child(title)
+	var tabs := HBoxContainer.new()
+	tabs.alignment = BoxContainer.ALIGNMENT_CENTER
+	tabs.add_theme_constant_override("separation", 12)
+	v.add_child(tabs)
+	var group := ButtonGroup.new()
+	for d in 3:
+		var t := Button.new()
+		t.text = GameManager.DIFFICULTY_NAMES[d]
+		t.toggle_mode = true
+		t.button_group = group
+		t.custom_minimum_size = Vector2(180, 48)
+		t.add_theme_font_size_override("font_size", 22)
+		t.add_theme_color_override("font_pressed_color", GameManager.DIFFICULTY_COLORS[d])
+		t.add_theme_color_override("font_hover_pressed_color", GameManager.DIFFICULTY_COLORS[d])
+		t.focus_mode = Control.FOCUS_NONE
+		t.pressed.connect(func(): _show(d))
+		tabs.add_child(t)
+		_tabs.append(t)
 	_table = HighscoreTable.new()
 	_table.font_size = 26
 	v.add_child(_table)
@@ -39,9 +58,22 @@ func _ready() -> void:
 
 
 func open() -> void:
-	_table.highlight = Highscores.last_rank
-	_table.refresh()
+	_show(GameManager.difficulty)
 	visible = true
+
+
+func _show(d: int) -> void:
+	_tabs[d].set_pressed_no_signal(true)
+	_table.key = GameManager.DIFFICULTY_KEYS[d]
+	_table.highlight = Highscores.last_rank if Highscores.last_key == _table.key else -1
+	_table.refresh()
+	_shrink.call_deferred()
+
+
+## Panel an die (ggf. kürzere) Liste anpassen – Container schrumpfen sonst nicht von selbst.
+func _shrink() -> void:
+	await get_tree().process_frame
+	size = Vector2(size.x, 0)
 
 
 func close() -> void:

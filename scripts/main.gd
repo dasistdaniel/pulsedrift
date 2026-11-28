@@ -37,6 +37,8 @@ func _ready() -> void:
 				t.use_beam_draft_steps()
 			if "--scores" in OS.get_cmdline_user_args():
 				t.use_scores_steps()
+			if "--difficulty" in OS.get_cmdline_user_args():
+				t.use_difficulty_steps()
 			add_child(t)
 			_autotest = true
 

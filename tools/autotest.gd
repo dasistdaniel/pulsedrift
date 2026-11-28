@@ -297,7 +297,7 @@ func use_scores_steps() -> void:
 		[7.9, func(): _shot("name_typed")],
 		[8.1, func(): _key(KEY_ENTER)],
 		[8.6, func():
-			print("SCORES rank=", Highscores.last_rank, " eintrag=", Highscores.entries[Highscores.last_rank])
+			print("SCORES rank=", Highscores.last_rank, " eintrag=", Highscores.list(Highscores.last_key)[Highscores.last_rank])
 			_shot("table")],
 		[9.0, func(): get_tree().root.get_node("Main/UI/GameOverPanel")._menu_button.pressed.emit()],
 		[9.6, func():
@@ -321,6 +321,52 @@ func _key_char(c: String) -> void:
 	e.unicode = c.unicode_at(0)
 	e.pressed = true
 	Input.parse_input_event(e)
+
+
+## Schwierigkeitsgrade: Bullet-Dichte (Leicht vs. Schwer), Hüllen-Reparatur, Highscore-Listen.
+func use_difficulty_steps() -> void:
+	_steps = [
+		[1.0, func(): _menu()._on_play()],
+		[1.6, func(): _shot("difficulty_picker")],
+		[2.0, func(): _diff_run(0)],
+		[12.0, func():
+			print("DIFF Leicht: abgefeuerte Gegner-Bullets in 10 s = ", GameManager.arena.bullets.spawned_total)
+			_shot("easy_wave6")],
+		[12.2, func(): _diff_run(2)],
+		[22.2, func():
+			print("DIFF Schwer: abgefeuerte Gegner-Bullets in 10 s = ", GameManager.arena.bullets.spawned_total)
+			_shot("hard_wave6")],
+		[22.5, func():
+			GameManager.start_run(1)
+			GameManager.hp = 1
+			_clear_wave()],
+		[23.6, func():
+			print("DIFF Normal: HP nach Wellenende = ", GameManager.hp, "/", GameManager.max_hp)
+			_shot("normal_repaired")],
+		[24.0, func():
+			GameManager.start_run(2)
+			GameManager.hp = 1
+			_clear_wave()],
+		[25.1, func(): print("DIFF Schwer: HP nach Wellenende = ", GameManager.hp, "/", GameManager.max_hp)],
+		[25.5, func():
+			GameManager.to_title()
+			_menu()._on_scores()],
+		[26.2, func():
+			print("DIFF Listen: easy=", Highscores.list("easy").size(), " normal=", Highscores.list("normal").size(), " hard=", Highscores.list("hard").size())
+			_shot("scores_tabs")],
+		[26.5, func(): get_tree().quit()],
+	]
+
+
+func _diff_run(d: int) -> void:
+	seed(1234)
+	GameManager.start_run(d)
+	GameManager.max_hp = 99
+	GameManager.hp = 99
+	GameManager.wave = 6
+	GameManager.start_wave(6)
+	GameManager.arena.bullets.spawned_total = 0
+	_autopilot = true
 
 
 func use_boss_steps() -> void:

@@ -12,6 +12,7 @@ var _scores: HighscorePanel
 var _info: Label
 var _subtitle: Label
 var _logo: Array = []
+var _diff_box: VBoxContainer
 var _t := 0.0
 
 
@@ -45,6 +46,8 @@ func _ready() -> void:
 	add_child(_settings)
 	_settings.position = Vector2(960 - 410, 410)
 	_settings.closed.connect(func(): _show_settings(false))
+
+	_build_difficulty()
 
 	_scores = HighscorePanel.new()
 	add_child(_scores)
@@ -99,9 +102,9 @@ func _on_state(s: int) -> void:
 	if visible:
 		_show_settings(false)
 		var parts: Array[String] = []
-		if not Highscores.entries.is_empty():
-			var top: Dictionary = Highscores.entries[0]
-			parts.append("HIGHSCORE %s %d" % [top.name, top.score])
+		var l := Highscores.list(GameManager.difficulty_key())
+		if not l.is_empty():
+			parts.append("HIGHSCORE %s: %s %d" % [GameManager.DIFFICULTY_NAMES[GameManager.difficulty], l[0].name, l[0].score])
 		if GameManager.last_wave > 0:
 			parts.append("LETZTER RUN: WELLE %d · %d PUNKTE" % [GameManager.last_wave, GameManager.last_score])
 		_info.text = "   ·   ".join(parts)
@@ -111,6 +114,7 @@ func _show_settings(on: bool) -> void:
 	_main_box.visible = not on
 	_subtitle.visible = not on
 	_scores.visible = false
+	_diff_box.visible = false
 	for l in _logo:
 		l.visible = true
 	if on:
@@ -130,8 +134,70 @@ func _on_scores() -> void:
 
 
 func _on_play() -> void:
-	Sfx.play("ui_select", -4.0, 0.0)
-	GameManager.start_run()
+	Sfx.play("ui_select", -6.0, 0.0, 0.9)
+	_main_box.visible = false
+	_refresh_difficulty()
+	_diff_box.visible = true
+
+
+## Auswahl Leicht / Normal / Schwer mit Kurzbeschreibung; die zuletzt gewählte ist markiert.
+func _build_difficulty() -> void:
+	_diff_box = VBoxContainer.new()
+	_diff_box.add_theme_constant_override("separation", 16)
+	_diff_box.position = Vector2(960 - 380, 420)
+	_diff_box.size = Vector2(760, 0)
+	add_child(_diff_box)
+	for d in 3:
+		var b := Button.new()
+		b.custom_minimum_size = Vector2(760, 104)
+		b.focus_mode = Control.FOCUS_NONE
+		b.set_meta("difficulty", d)
+		var v := VBoxContainer.new()
+		v.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		v.alignment = BoxContainer.ALIGNMENT_CENTER
+		v.set_anchors_preset(Control.PRESET_FULL_RECT)
+		b.add_child(v)
+		var name_l := _label(GameManager.DIFFICULTY_NAMES[d], 38, GameManager.DIFFICULTY_COLORS[d])
+		v.add_child(name_l)
+		v.add_child(_label(GameManager.DIFFICULTY_DESC[d].to_upper(), 18, DIM, 4))
+		b.mouse_entered.connect(func(): Sfx.play("ui_hover", -10.0, 0.05))
+		b.pressed.connect(func():
+			Sfx.play("ui_select", -4.0, 0.0)
+			GameManager.start_run(d))
+		_diff_box.add_child(b)
+	var back := Button.new()
+	back.text = "ZURÜCK"
+	back.custom_minimum_size = BUTTON_SIZE
+	back.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	back.focus_mode = Control.FOCUS_NONE
+	back.pressed.connect(func():
+		Sfx.play("ui_select", -6.0, 0.0, 0.8)
+		_show_settings(false))
+	_diff_box.add_child(back)
+	_diff_box.visible = false
+
+
+func _refresh_difficulty() -> void:
+	for b in _diff_box.get_children():
+		if not b.has_meta("difficulty"):
+			continue
+		var d: int = b.get_meta("difficulty")
+		var c: Color = GameManager.DIFFICULTY_COLORS[d]
+		var selected: bool = d == Settings.difficulty
+		var box := StyleBoxFlat.new()
+		box.bg_color = Color(0.035, 0.035, 0.09, 0.92)
+		box.border_color = c if selected else Color(0.32, 0.36, 0.55)
+		box.set_border_width_all(4 if selected else 2)
+		box.set_corner_radius_all(4)
+		var hover := box.duplicate()
+		hover.border_color = c
+		hover.set_border_width_all(4)
+		hover.bg_color = Color(0.06, 0.08, 0.16, 0.95)
+		hover.shadow_color = Color(c.r, c.g, c.b, 0.3)
+		hover.shadow_size = 12
+		b.add_theme_stylebox_override("normal", box)
+		b.add_theme_stylebox_override("hover", hover)
+		b.add_theme_stylebox_override("pressed", hover)
 
 
 func _on_settings() -> void:
@@ -145,6 +211,8 @@ func _unhandled_input(event: InputEvent) -> void:
 			_settings.close()
 		elif _scores.visible:
 			_scores.close()
+		elif _diff_box.visible:
+			_show_settings(false)
 		else:
 			return
 		get_viewport().set_input_as_handled()

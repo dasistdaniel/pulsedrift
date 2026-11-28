@@ -161,6 +161,7 @@ func _shoot(angle: float, speed: float, c: Color, accel := 0.0) -> void:
 
 
 func _ring(n: int, speed: float, offset: float, c: Color) -> void:
+	n = GameManager.dense(n, 4)
 	for i in n:
 		_shoot(offset + i * TAU / n, speed, c)
 
@@ -168,11 +169,13 @@ func _ring(n: int, speed: float, offset: float, c: Color) -> void:
 func _fan(n: int, speed: float, spread: float, c: Color) -> void:
 	var to: Vector3 = GameManager.player.global_position - global_position
 	var base := atan2(to.x, to.z)
+	n = GameManager.dense(n, 3)
 	for i in n:
 		_shoot(base + spread * (float(i) / (n - 1) - 0.5), speed, c)
 
 
 func _double_spiral(arms: int, speed: float) -> void:
+	arms = GameManager.dense(arms, 2)
 	var steps := 6
 	for s in steps:
 		_burst.append([s * BeatSync.BEAT_LEN / steps, func():

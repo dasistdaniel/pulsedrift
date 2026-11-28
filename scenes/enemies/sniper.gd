@@ -76,7 +76,7 @@ func _on_beat(b: int) -> void:
 		_locked = true
 		Sfx.play("telegraph", -10.0, 0.0, 1.6)
 	elif ph == 0 and _locked:
-		for k in 5:
+		for k in GameManager.dense(5, 3):
 			_burst.append(k * BeatSync.BEAT_LEN / 10.0)
 		_aiming = false
 		_line.visible = false

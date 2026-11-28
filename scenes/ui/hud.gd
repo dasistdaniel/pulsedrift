@@ -103,6 +103,8 @@ func _draw_status() -> void:
 		_text(Vector2(x + 34, 86), "PHÖNIX", 18, gold, HORIZONTAL_ALIGNMENT_LEFT, -1, 6)
 	# Welle
 	_ctext(60, "WELLE %d" % GameManager.wave, 34, Color(1, 1, 1))
+	var dc: Color = GameManager.DIFFICULTY_COLORS[GameManager.difficulty]
+	_ctext(88, GameManager.DIFFICULTY_NAMES[GameManager.difficulty], 18, Color(dc.r, dc.g, dc.b, 0.85), 6)
 	# Punkte
 	_text(Vector2(1880 - 600, 62), "%08d" % GameManager.score, 40, Color(1, 1, 1), HORIZONTAL_ALIGNMENT_RIGHT, 600)
 	_text(Vector2(1880 - 600, 96), "BEST %08d" % maxi(GameManager.best_score, GameManager.score), 20, DIM, HORIZONTAL_ALIGNMENT_RIGHT, 600)

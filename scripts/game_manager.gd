@@ -10,6 +10,19 @@ signal banner(title: String, subtitle: String)
 signal draft_requested(cards: Array)
 
 enum State { TITLE, PLAYING, DRAFT, GAME_OVER, PAUSED }
+enum Difficulty { EASY, NORMAL, HARD }
+
+## Leicht: wie Normal, aber weniger Gegner-Bullets. Normal: Hülle nach jeder Welle voll.
+## Schwer: keine Reparatur, volle Bullet-Dichte.
+const DIFFICULTY_KEYS := ["easy", "normal", "hard"]
+const DIFFICULTY_NAMES := ["LEICHT", "NORMAL", "SCHWER"]
+const DIFFICULTY_COLORS := [Color(0.35, 1.0, 0.5), Color(0.2, 0.9, 1.0), Color(1.0, 0.3, 0.45)]
+const DIFFICULTY_DESC := [
+	"Weniger Gegner-Bullets · Hülle wird nach jeder Welle repariert",
+	"Volle Bullet-Dichte · Hülle wird nach jeder Welle repariert",
+	"Volle Bullet-Dichte · keine Reparatur – jeder Treffer zählt",
+]
+const EASY_BULLET_FACTOR := 0.55
 
 const BASE_STATS := {
 	"fire_rate": 6.0,       # Schuss/s
@@ -40,6 +53,7 @@ const POWER_NAMES := {"hyper_beam": "Hyper-Beam", "overdrive": "Overdrive", "emp
 const POWER_COLORS := {"hyper_beam": Color(1.0, 0.55, 0.1), "overdrive": Color(1.0, 0.85, 0.2), "emp": Color(0.2, 0.85, 1.0), "phase_shield": Color(0.5, 0.6, 1.0)}
 
 var state := State.TITLE
+var difficulty := Difficulty.NORMAL
 var arena: Node3D
 var player: Node3D
 var boss: Node3D       ## aktiver Heavy (für die HUD-Bossleiste)
@@ -74,7 +88,8 @@ func log_event(text: String) -> void:
 
 
 func _ready() -> void:
-	best_score = Highscores.best()
+	difficulty = Settings.difficulty
+	best_score = Highscores.best(difficulty_key())
 	reset_run()
 
 
@@ -139,7 +154,11 @@ func to_title() -> void:
 	set_state(State.TITLE)
 
 
-func start_run() -> void:
+func start_run(diff := -1) -> void:
+	if diff >= 0:
+		difficulty = diff
+		Settings.set_difficulty(diff)
+	best_score = Highscores.best(difficulty_key())
 	reset_run()
 	if arena:
 		arena.reset_arena()
@@ -230,10 +249,18 @@ func _process(delta: float) -> void:
 
 func _on_wave_cleared() -> void:
 	player.end_active_powers()  # Beam & Co. nicht in die nächste Welle mitnehmen
+	var repaired := difficulty != Difficulty.HARD and hp < max_hp
+	if repaired:
+		hp = max_hp
+		hp_changed.emit()
+		Sfx.play("shield", -6.0, 0.0, 1.2)
 	var bonus := 250 * wave
 	add_score(bonus)
 	Sfx.play("wave_clear", -4.0, 0.0)
-	banner.emit("WELLE %d GESCHAFFT" % wave, "+%d" % bonus)
+	var sub := "+%d" % bonus
+	if repaired:
+		sub += "   ·   HÜLLE REPARIERT"
+	banner.emit("WELLE %d GESCHAFFT" % wave, sub)
 	var converted: int = arena.bullets.clear_enemy_bullets(Vector3.ZERO, INF, true)
 	add_score(converted * 10)
 	arena.collect_all_pickups()
@@ -393,3 +420,15 @@ func hitstop(duration := 0.03, time_scale := 0.05) -> void:
 	_hitstop_depth -= 1
 	if _hitstop_depth == 0:
 		Engine.time_scale = 1.0
+
+
+# ------------------------------------------------------------------ Schwierigkeit
+func difficulty_key() -> String:
+	return DIFFICULTY_KEYS[difficulty]
+
+
+## Skaliert eine Bullet-Anzahl je nach Schwierigkeit (Leicht: ~55 %).
+func dense(n: int, minimum := 1) -> int:
+	if difficulty == Difficulty.EASY:
+		return maxi(minimum, roundi(n * EASY_BULLET_FACTOR))
+	return n

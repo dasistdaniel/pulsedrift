@@ -24,6 +24,7 @@ Steuerung: Maus bewegen = ausweichen · LMB = Offensiv-Powerup · RMB = Defensiv
 | Hauptmenü & Einstellungen | `godot --path . -- --autotest=/pfad/zu/ordner --menu` |
 | Pausenmenü (Esc-Ablauf) | `godot --path . -- --autotest=/pfad/zu/ordner --pause` |
 | Legendäre Karten | `godot --path . -- --autotest=/pfad/zu/ordner --legend` |
+| Schwierigkeitsgrade (Bullet-Dichte, Reparatur, Listen) | `godot --path . -- --autotest=/pfad/zu/ordner --difficulty` |
 | Highscores (Menü-Patrouille, Namenseingabe, Liste) | `godot --path . -- --autotest=/pfad/zu/ordner --scores` |
 | Schiff ohne Gegner (Flugrichtung, Ruhe bei Zittern) | `godot --path . -- --autotest=/pfad/zu/ordner --ship` |
 | Gegner-Mix, Musikwechsel, Game Over → Menü | `godot --path . -- --autotest=/pfad/zu/ordner --enemies` |
@@ -97,3 +98,13 @@ python3 -m http.server 8060 --directory build/web   # lokal testen: http://local
 ```
 
 Benötigt die Godot-Export-Templates 4.7.2 (Web) unter `~/.local/share/godot/export_templates/4.7.2.stable/`.
+
+## Schwierigkeitsgrade
+
+Ausgewählt wird nach „Spielen“. Die letzte Wahl wird gespeichert, und jede Stufe hat ihre eigene Highscore-Liste.
+
+| Stufe | Regeln |
+|---|---|
+| Leicht | Gegner feuern ca. 55 % der Bullets (dünnere Ringe, einreihige Fächer, kürzere Salven). Die Hülle wird nach jeder Welle repariert. |
+| Normal | Volle Bullet-Dichte. Die Hülle wird nach jeder Welle repariert. |
+| Schwer | Volle Bullet-Dichte, keine Reparatur. |

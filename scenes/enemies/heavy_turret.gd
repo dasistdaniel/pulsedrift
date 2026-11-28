@@ -43,7 +43,7 @@ func _on_beat(b: int) -> void:
 	if ph == 3:
 		_telegraph = BeatSync.BEAT_LEN
 	elif ph == 0:
-		for k in 3:
+		for k in GameManager.dense(3, 2):
 			_burst.append(k * BeatSync.BEAT_LEN / 6.0)
 
 

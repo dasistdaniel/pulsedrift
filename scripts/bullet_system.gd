@@ -32,6 +32,7 @@ class PBullet:
 
 
 var enemy_bullets: Array = []
+var spawned_total := 0   ## Statistik (Tests): insgesamt abgefeuerte Gegner-Bullets
 var player_bullets: Array = []
 var _emm: MultiMesh
 var _pmm: MultiMesh
@@ -71,6 +72,7 @@ func _make_mm(mesh: Mesh, count: int) -> MultiMesh:
 func spawn_enemy(pos: Vector3, vel: Vector3, color: Color, radius := 0.16, accel := 0.0) -> void:
 	if enemy_bullets.size() >= MAX_ENEMY:
 		return
+	spawned_total += 1
 	var b := EBullet.new()
 	b.pos = Vector3(pos.x, BULLET_Y, pos.z)
 	b.vel = vel

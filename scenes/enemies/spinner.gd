@@ -99,12 +99,14 @@ func _fire() -> void:
 			var base := atan2(to.x, to.z)
 			var n := 5 + mini(w / 3, 4)
 			var spread := deg_to_rad(56.0)
-			for row in 2:
+			n = GameManager.dense(n, 3)
+			var rows := 1 if GameManager.difficulty == GameManager.Difficulty.EASY else 2
+			for row in rows:
 				for i in n:
 					var a := base + spread * (float(i) / (n - 1) - 0.5)
 					_shoot(a, 4.3 - row * 0.9)
 		"spiral":
-			var arms := 3 if w < 6 else 4
+			var arms := GameManager.dense(3 if w < 6 else 4, 2)
 			var steps := 6
 			for s in steps:
 				var t := s * BeatSync.BEAT_LEN / steps
@@ -122,6 +124,7 @@ func _fire() -> void:
 
 
 func _ring_shot(n: int, speed: float, offset: float, accel := 0.0) -> void:
+	n = GameManager.dense(n, 4)
 	for i in n:
 		_shoot(offset + i * TAU / n, speed, accel)
 

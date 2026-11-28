@@ -10,6 +10,7 @@ var fullscreen := false
 var music_volume := 0.8   ## 0..1
 var sfx_volume := 0.8     ## 0..1
 var shake := 1.0          ## 0..1, Faktor für Screen-Shake
+var difficulty := 1       ## 0 leicht, 1 normal, 2 schwer (zuletzt gewählt)
 
 
 func _ready() -> void:
@@ -26,6 +27,7 @@ func _ready() -> void:
 		music_volume = cfg.get_value("audio", "music", music_volume)
 		sfx_volume = cfg.get_value("audio", "sfx", sfx_volume)
 		shake = cfg.get_value("game", "shake", shake)
+		difficulty = cfg.get_value("game", "difficulty", difficulty)
 	_apply_audio()
 	if fullscreen and not Engine.is_embedded_in_editor():
 		DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN)
@@ -68,6 +70,11 @@ func set_sfx_volume(v: float) -> void:
 	save()
 
 
+func set_difficulty(d: int) -> void:
+	difficulty = clampi(d, 0, 2)
+	save()
+
+
 func set_shake(v: float) -> void:
 	shake = clampf(v, 0.0, 1.0)
 	save()
@@ -87,5 +94,6 @@ func save() -> void:
 	cfg.set_value("audio", "music", music_volume)
 	cfg.set_value("audio", "sfx", sfx_volume)
 	cfg.set_value("game", "shake", shake)
+	cfg.set_value("game", "difficulty", difficulty)
 	cfg.save(PATH)
 	changed.emit()

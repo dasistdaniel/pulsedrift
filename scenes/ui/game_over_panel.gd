@@ -15,6 +15,7 @@ var _letters: Array = []      # Indizes in Highscores.CHARS
 var _active := 0
 var _table: HighscoreTable
 var _table_box: VBoxContainer
+var _table_title: Label
 var _menu_button: Button
 var _t := 0.0
 
@@ -89,8 +90,10 @@ func _build_table() -> void:
 	_table_box.position = Vector2(960 - 330, 330)
 	_table_box.size = Vector2(660, 0)
 	add_child(_table_box)
+	_table_title = _label("HIGHSCORES", 30, Color(1, 1, 1))
+	_table_box.add_child(_table_title)
 	_table = HighscoreTable.new()
-	_table.font_size = 28
+	_table.font_size = 26
 	_table_box.add_child(_table)
 	_menu_button = Button.new()
 	_menu_button.text = "HAUPTMENÜ"
@@ -125,7 +128,7 @@ func _on_state(s: int) -> void:
 	await get_tree().create_timer(1.2, true, false, true).timeout
 	if GameManager.state != GameManager.State.GAME_OVER:
 		return
-	if Highscores.qualifies(GameManager.score):
+	if Highscores.qualifies(GameManager.score, GameManager.difficulty_key()):
 		_start_entry()
 	else:
 		Highscores.last_rank = -1
@@ -145,6 +148,9 @@ func _start_entry() -> void:
 
 func _show_table(rank: int) -> void:
 	_entry_box.visible = false
+	_table.key = GameManager.difficulty_key()
+	_table_title.text = "HIGHSCORES · " + GameManager.DIFFICULTY_NAMES[GameManager.difficulty]
+	_table_title.add_theme_color_override("font_color", GameManager.DIFFICULTY_COLORS[GameManager.difficulty])
 	_table.highlight = rank
 	_table.refresh()
 	_table_box.visible = true
@@ -177,8 +183,8 @@ func _confirm() -> void:
 	var player_name := ""
 	for i in _letters:
 		player_name += Highscores.CHARS[i]
-	var rank := Highscores.add(player_name, GameManager.score, GameManager.wave)
-	GameManager.best_score = Highscores.best()
+	var rank := Highscores.add(player_name, GameManager.score, GameManager.wave, GameManager.difficulty_key())
+	GameManager.best_score = Highscores.best(GameManager.difficulty_key())
 	Sfx.play("ui_select", -2.0, 0.0)
 	_show_table(rank)
 
