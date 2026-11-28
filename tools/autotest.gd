@@ -358,6 +358,40 @@ func use_difficulty_steps() -> void:
 	]
 
 
+## Run-Statistik auf dem Game-Over-Screen (mit Highscore-Eingabe und danach Tabelle).
+func use_stats_steps() -> void:
+	_steps = [
+		[1.0, func():
+			seed(77)
+			GameManager.start_run(1)
+			GameManager.max_hp = 99
+			GameManager.hp = 99
+			for id in ["rapid_cycling", "rapid_cycling", "split_core", "hull", "phoenix", "graze"]:
+				GameManager.apply_card(Cards.POOL.filter(func(c): return c.id == id)[0])
+			GameManager.hp = 99
+			_autopilot = true],
+		[30.0, func():
+			_autopilot = false
+			if GameManager.state == GameManager.State.DRAFT:
+				_pick_first()],
+		[31.0, func():
+			GameManager.stats.phoenix = 0
+			GameManager.hp = 1
+			GameManager.damage_player()],
+		[33.0, func():
+			print("STATS run=", GameManager.run)
+			_shot("stats_entry")],
+		[33.3, func(): _key(KEY_ENTER)],
+		[33.9, func(): _shot("stats_table")],
+		[34.2, func(): get_tree().quit()],
+	]
+	# Karten-Draft unterwegs automatisch durchklicken
+	for i in range(28):
+		_steps.insert(1 + i, [2.0 + i, func():
+			if GameManager.state == GameManager.State.DRAFT:
+				_pick_first()])
+
+
 func _diff_run(d: int) -> void:
 	seed(1234)
 	GameManager.start_run(d)

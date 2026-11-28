@@ -251,6 +251,7 @@ func _final_blast() -> void:
 	GameManager.hitstop(0.12, 0.05)
 	Sfx.play("explode_big", 0.0, 0.0, 0.7)
 	GameManager.add_score(score_value)
+	GameManager.count_kill(true)
 	arena.spawn_pickup(global_position + Vector3(-1, 0, 0), "offense", GameManager.OFFENSE_POWERS.pick_random())
 	arena.spawn_pickup(global_position + Vector3(1, 0, 0), "defense", GameManager.DEFENSE_POWERS.pick_random())
 	remove_from_group("enemies")

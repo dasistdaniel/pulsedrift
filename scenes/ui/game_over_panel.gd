@@ -1,6 +1,7 @@
 extends Control
 ## Nach dem Game Over: Arcade-Namenseingabe (3 Zeichen), falls der Run in die Top 10 kommt,
 ## danach die Highscore-Liste mit hervorgehobenem Eintrag und Button zurück ins Hauptmenü.
+## Links daneben die Run-Statistik, rechts die im Run gewählten Karten.
 ##
 ## Eingabe: Buchstabe anklicken = auswählen · Mausrad oder ▲/▼ = ändern · Tastatur A–Z/0–9 tippt
 ## direkt · Rücktaste = zurück · Enter oder EINTRAGEN = bestätigen.
@@ -17,6 +18,10 @@ var _table: HighscoreTable
 var _table_box: VBoxContainer
 var _table_title: Label
 var _menu_button: Button
+var _stats_panel: PanelContainer
+var _stats_grid: GridContainer
+var _cards_panel: PanelContainer
+var _cards_list: VBoxContainer
 var _t := 0.0
 
 
@@ -27,6 +32,7 @@ func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_build_entry()
 	_build_table()
+	_build_stats()
 	visible = false
 	GameManager.state_changed.connect(_on_state)
 
@@ -107,6 +113,90 @@ func _build_table() -> void:
 	_table_box.add_child(_menu_button)
 
 
+func _side_panel(x: float, title: String) -> Array:
+	var panel := PanelContainer.new()
+	var bg := StyleBoxFlat.new()
+	bg.bg_color = Color(0.02, 0.02, 0.06, 0.85)
+	bg.border_color = Color(CYAN.r, CYAN.g, CYAN.b, 0.35)
+	bg.set_border_width_all(2)
+	bg.set_corner_radius_all(6)
+	bg.set_content_margin_all(24)
+	panel.add_theme_stylebox_override("panel", bg)
+	panel.position = Vector2(x, 330)
+	panel.custom_minimum_size = Vector2(440, 0)
+	add_child(panel)
+	var v := VBoxContainer.new()
+	v.add_theme_constant_override("separation", 14)
+	panel.add_child(v)
+	v.add_child(_label(title, 26, CYAN))
+	return [panel, v]
+
+
+func _build_stats() -> void:
+	var left := _side_panel(130, "RUN-STATISTIK")
+	_stats_panel = left[0]
+	_stats_grid = GridContainer.new()
+	_stats_grid.columns = 2
+	_stats_grid.add_theme_constant_override("h_separation", 24)
+	_stats_grid.add_theme_constant_override("v_separation", 8)
+	left[1].add_child(_stats_grid)
+	var right := _side_panel(1920 - 130 - 440, "KARTEN")
+	_cards_panel = right[0]
+	_cards_list = VBoxContainer.new()
+	_cards_list.add_theme_constant_override("separation", 6)
+	right[1].add_child(_cards_list)
+
+
+func _fill_stats() -> void:
+	var r: Dictionary = GameManager.run
+	for c in _stats_grid.get_children() + _cards_list.get_children():
+		c.get_parent().remove_child(c)
+		c.queue_free()
+	var secs := int(r.time)
+	var dc: Color = GameManager.DIFFICULTY_COLORS[GameManager.difficulty]
+	var rows := [
+		["Schwierigkeit", GameManager.DIFFICULTY_NAMES[GameManager.difficulty], dc],
+		["Spielzeit", "%d:%02d" % [secs / 60, secs % 60], null],
+		["Wellen geschafft", str(maxi(GameManager.wave - 1, 0)), null],
+		["Abschüsse", str(r.kills), null],
+		["Bosse besiegt", str(r.bosses), Color(1.0, 0.8, 0.2) if r.bosses > 0 else null],
+		["Treffer kassiert", str(r.hits), null],
+		["Vom Schild geblockt", str(r.blocked), null],
+		["Powerups gesammelt", str(r.pickups), null],
+		["Powerups eingesetzt", str(r.powers), null],
+		["Bullets aufgelöst", str(r.cleared), null],
+	]
+	if GameManager.taken_cards.has("graze"):
+		rows.append(["Streifschüsse", str(r.grazes), null])
+	if r.phoenix > 0:
+		rows.append(["Phönix ausgelöst", str(r.phoenix), Color(1.0, 0.8, 0.2)])
+	for row in rows:
+		var k := _label(row[0], 20, DIM)
+		k.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+		k.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		_stats_grid.add_child(k)
+		var v := _label(row[1], 20, row[2] if row[2] != null else Color(0.95, 0.97, 1.0))
+		v.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		_stats_grid.add_child(v)
+	# Karten zusammenfassen: "Rapid Cycling ×3", seltenste zuerst
+	var counts := {}
+	var order: Array = []
+	for card in r.cards:
+		if not counts.has(card.id):
+			order.append(card)
+		counts[card.id] = counts.get(card.id, 0) + 1
+	order.sort_custom(func(a, b): return a.rarity > b.rarity)
+	if order.is_empty():
+		_cards_list.add_child(_label("keine", 20, DIM))
+	for card in order:
+		var n: int = counts[card.id]
+		var l := _label(card.name + ("  ×%d" % n if n > 1 else ""), 20, Cards.RARITY_COLORS[card.rarity])
+		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+		_cards_list.add_child(l)
+	_stats_panel.size = Vector2.ZERO
+	_cards_panel.size = Vector2.ZERO
+
+
 func _label(text: String, size: int, color: Color) -> Label:
 	var l := Label.new()
 	l.text = text
@@ -123,11 +213,16 @@ func _on_state(s: int) -> void:
 		return
 	_entry_box.visible = false
 	_table_box.visible = false
+	_fill_stats()
+	_stats_panel.modulate.a = 0.0
+	_cards_panel.modulate.a = 0.0
 	visible = true
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	await get_tree().create_timer(1.2, true, false, true).timeout
 	if GameManager.state != GameManager.State.GAME_OVER:
 		return
+	for p in [_stats_panel, _cards_panel]:
+		create_tween().tween_property(p, "modulate:a", 1.0, 0.4)
 	if Highscores.qualifies(GameManager.score, GameManager.difficulty_key()):
 		_start_entry()
 	else:

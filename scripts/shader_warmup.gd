@@ -42,7 +42,7 @@ func run(arena: Node3D, cover_parent: Node) -> void:
 	ui.theme = UiTheme.theme()
 	ui.set_anchors_preset(Control.PRESET_FULL_RECT)
 	ui_layer.add_child(ui)
-	var glyphs := "ABCDEFGHIJKLMNOPQRSTUVWXYZÄÖÜ abcdefghijklmnopqrstuvwxyzäöüß 0123456789 %+-·—→!?.,:/[]()★✦⋔≫⟲➶▲◎✚◉⚡✺♛≈◈◆"
+	var glyphs := "ABCDEFGHIJKLMNOPQRSTUVWXYZÄÖÜ abcdefghijklmnopqrstuvwxyzäöüß 0123456789 %+-·—→!?.,:/[]()★✦⋔≫⟲➶▲◎✚◉⚡✺♛≈◈◆×"
 	var sizes := [16, 18, 20, 22, 24, 26, 28, 30, 32, 34, 38, 40, 44, 48, 56, 96, 110, 150]
 	for sz in range(72, 83):
 		sizes.append(sz)

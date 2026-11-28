@@ -68,6 +68,7 @@ var hp := 3
 var max_hp := 3
 var shield := 0
 var stats := {}
+var run := {}            ## Run-Statistik für den Game-Over-Screen (siehe reset_run)
 var taken_cards := {}
 var offense_slot := ""
 var graze_charge := 0
@@ -101,6 +102,8 @@ func reset_run() -> void:
 	_run_id += 1
 	stats = BASE_STATS.duplicate()
 	taken_cards = {}
+	run = {"time": 0.0, "kills": 0, "bosses": 0, "hits": 0, "blocked": 0, "grazes": 0,
+		"pickups": 0, "powers": 0, "cleared": 0, "phoenix": 0, "cards": []}
 	wave = 0
 	score = 0
 	max_hp = 3
@@ -238,6 +241,7 @@ func available_patterns() -> Array:
 func _process(delta: float) -> void:
 	if state != State.PLAYING or arena == null:
 		return
+	run.time += delta
 	if _wave_active:
 		_wave_time += delta
 		while not _spawn_queue.is_empty() and _spawn_queue[0].t <= _wave_time:
@@ -262,6 +266,7 @@ func _on_wave_cleared() -> void:
 		sub += "   ·   HÜLLE REPARIERT"
 	banner.emit("WELLE %d GESCHAFFT" % wave, sub)
 	var converted: int = arena.bullets.clear_enemy_bullets(Vector3.ZERO, INF, true)
+	run.cleared += converted
 	add_score(converted * 10)
 	arena.collect_all_pickups()
 	var run := _run_id
@@ -284,6 +289,7 @@ func pick_card(card: Dictionary) -> void:
 
 func apply_card(card: Dictionary) -> void:
 	taken_cards[card.id] = taken_cards.get(card.id, 0) + 1
+	run.cards.append(card)
 	match card.id:
 		"split_core": stats.projectiles += 1
 		"rapid_cycling": stats.fire_rate *= 1.2
@@ -315,9 +321,11 @@ func damage_player() -> void:
 		return
 	if shield > 0:
 		shield -= 1
+		run.blocked += 1
 		Sfx.play("shield", -6.0, 0.0, 0.7)
 	else:
 		hp -= 1
+		run.hits += 1
 	hp_changed.emit()
 	Sfx.play("player_hit", -2.0, 0.0)
 	arena.shake(0.7)
@@ -334,6 +342,7 @@ func damage_player() -> void:
 ## Phönix-Kern: tödlicher Treffer wird einmal abgefangen.
 func _phoenix() -> void:
 	stats.phoenix -= 1
+	run.phoenix += 1
 	hp = 1
 	hp_changed.emit()
 	player.revive()
@@ -344,6 +353,7 @@ func _phoenix() -> void:
 ## Streif-Reaktor: eine Gegner-Bullet ist knapp an der Hitbox vorbeigeflogen.
 func on_graze(pos: Vector3) -> void:
 	add_score(5)
+	run.grazes += 1
 	arena.fx.spark(pos, Color(1, 1, 1), 2)
 	if graze_charge < GRAZE_FULL:
 		graze_charge += 1
@@ -361,6 +371,13 @@ func _game_over() -> void:
 	player.explode()
 	Sfx.play("game_over", -2.0, 0.0)
 	set_state(State.GAME_OVER)
+
+
+## Gegner zerstört (big = Heavy/Boss-Klasse).
+func count_kill(boss_kill := false) -> void:
+	run.kills += 1
+	if boss_kill:
+		run.bosses += 1
 
 
 func add_score(v: int) -> void:
@@ -386,6 +403,7 @@ func collect(kind: String, power: String) -> void:
 		offense_slot = power
 	else:
 		defense_slot = power
+	run.pickups += 1
 	Sfx.play("pickup", -4.0, 0.0)
 	slots_changed.emit()
 
@@ -397,6 +415,7 @@ func use_offense() -> void:
 		Sfx.play("ui_hover", -10.0, 0.0, 0.5)
 		return
 	player.activate_power(offense_slot)
+	run.powers += 1
 	offense_slot = ""
 	slots_changed.emit()
 
@@ -408,6 +427,7 @@ func use_defense() -> void:
 		Sfx.play("ui_hover", -10.0, 0.0, 0.5)
 		return
 	player.activate_power(defense_slot)
+	run.powers += 1
 	defense_slot = ""
 	slots_changed.emit()
 

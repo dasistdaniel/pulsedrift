@@ -96,6 +96,7 @@ func die() -> void:
 	remove_from_group("enemies")
 	arena.fx.explosion(global_position, fx_color, big)
 	GameManager.add_score(score_value)
+	GameManager.count_kill()
 	GameManager.roll_drop(global_position)
 	if big:
 		Sfx.play("explode_big", -2.0, 0.1)
