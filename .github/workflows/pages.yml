@@ -1,0 +1,80 @@
+# Baut den Web-Export mit Godot und veröffentlicht ihn auf GitHub Pages.
+# Voraussetzung (einmalig): Repo-Einstellungen → Pages → Source: "GitHub Actions".
+name: Web-Export → GitHub Pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+env:
+  GODOT_VERSION: "4.7.2"
+  TEMPLATE_DIR: /home/runner/.local/share/godot/export_templates/4.7.2.stable
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Godot installieren (offizielles Release, SHA512 geprüft)
+        run: |
+          base="https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}-stable"
+          bin="Godot_v${GODOT_VERSION}-stable_linux.x86_64"
+          curl -sSfL -o sums.txt "$base/SHA512-SUMS.txt"
+          curl -sSfL -o "$bin.zip" "$base/$bin.zip"
+          grep "  $bin.zip$" sums.txt | sha512sum -c -
+          unzip -q "$bin.zip"
+          sudo mv "$bin" /usr/local/bin/godot
+          godot --version
+
+      - name: Web-Templates aus dem Cache
+        id: cache
+        uses: actions/cache@v4
+        with:
+          path: ${{ env.TEMPLATE_DIR }}
+          key: godot-web-templates-${{ env.GODOT_VERSION }}
+
+      - name: Web-Templates laden (nur bei leerem Cache)
+        if: steps.cache.outputs.cache-hit != 'true'
+        run: |
+          base="https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}-stable"
+          tpz="Godot_v${GODOT_VERSION}-stable_export_templates.tpz"
+          curl -sSfL -o sums.txt "$base/SHA512-SUMS.txt"
+          curl -sSfL -o "$tpz" "$base/$tpz"
+          grep "  $tpz$" sums.txt | sha512sum -c -
+          mkdir -p "$TEMPLATE_DIR"
+          unzip -q -j -o "$tpz" "templates/version.txt" "templates/web_nothreads_*.zip" -d "$TEMPLATE_DIR"
+          rm "$tpz"
+          ls -la "$TEMPLATE_DIR"
+
+      - name: Projekt importieren & Web-Export bauen
+        run: |
+          godot --headless --import || true
+          mkdir -p build/web
+          godot --headless --export-release "Web" build/web/index.html
+          ls -la build/web
+          test -f build/web/index.wasm
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: build/web
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

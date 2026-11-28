@@ -22,6 +22,7 @@ Steuerung: Maus bewegen = ausweichen · LMB = Offensiv-Powerup · RMB = Defensiv
 | Hauptmenü & Einstellungen | `godot --path . -- --autotest=/pfad/zu/ordner --menu` |
 | Pausenmenü (Esc-Ablauf) | `godot --path . -- --autotest=/pfad/zu/ordner --pause` |
 | Legendäre Karten | `godot --path . -- --autotest=/pfad/zu/ordner --legend` |
+| Highscores (Menü-Patrouille, Namenseingabe, Liste) | `godot --path . -- --autotest=/pfad/zu/ordner --scores` |
 | Schiff ohne Gegner (Flugrichtung, Ruhe bei Zittern) | `godot --path . -- --autotest=/pfad/zu/ordner --ship` |
 | Gegner-Mix, Musikwechsel, Game Over → Menü | `godot --path . -- --autotest=/pfad/zu/ordner --enemies` |
 
@@ -30,7 +31,8 @@ Steuerung: Maus bewegen = ausweichen · LMB = Offensiv-Powerup · RMB = Defensiv
 ## Architektur
 
 - `scripts/settings.gd` (Autoload): Vollbild, Musik-/Effekt-Lautstärke (Audio-Busse), Screen-Shake → `user://settings.cfg`
-- `scenes/ui/main_menu.tscn`: Hauptmenü (Spielen / Einstellungen / Beenden)
+- `scenes/ui/main_menu.tscn`: Hauptmenü (Spielen / Highscores / Einstellungen / Beenden) mit dekorativer Gegner-Patrouille (`scripts/menu_patrol.gd`)
+- `scripts/highscores.gd` (Autoload): Arcade-Top-10 mit 3 Zeichen → `user://highscores.cfg`, Namenseingabe nach dem Game Over in `scenes/ui/game_over_panel.gd`
 
 - `scripts/game_manager.gd` (Autoload): Zustände, Wellen, Stats, Slots, Hitstop
 - `scripts/beat_sync.gd` (Autoload): Musik-Director und 135-BPM-Uhr aus der Audio-Wiedergabe → `beat_hit`. Tracks wechseln taktgenau: Menü-Set, Gameplay-Set (rotiert alle ~57 s), Boss-Set.
@@ -76,3 +78,20 @@ Sie erscheinen ab Welle 3 im Draft (Gewicht 3,5 gegenüber 60 für „Gewöhnlic
 | Phönix-Kern | Einmal pro Run: Ein tödlicher Treffer lässt dich mit 1 HP überleben, dazu EMP und 3 s Unverwundbarkeit. Im HUD zeigt ein goldenes „PHÖNIX“, dass er bereit ist. |
 | Streif-Reaktor | Bullets, die knapp an der Hitbox vorbeifliegen, geben +5 Punkte. Nach 40 Streifern gibt es ein Offensiv-Powerup (Ladeleiste unter dem LMB-Slot). |
 | Echo-Drohne | Umkreist das Schiff und feuert mit halber Feuerrate auf den nächsten Gegner |
+
+## Web-Export
+
+- Preset „Web“ in `export_presets.cfg`: single-threaded (läuft ohne COOP/COEP-Header, also auch auf GitHub Pages), Ausgabe nach `build/web/`
+- Im Browser rendert Godot mit dem Compatibility-Renderer (WebGL 2). `arena.gd` gleicht dort Glow und Gitterfarben an den Desktop-Look an.
+- Schriften liegen eingebettet in `assets/fonts/` (DejaVu, freie Lizenz), da Browser keine System-Schriften bereitstellen.
+- Musik liegt als OGG Vorbis vor (ca. 2 MB statt 12 MB als WAV).
+- Audio-Kanäle („Music“, „SFX“) stehen fest in `default_bus_layout.tres`. Zur Laufzeit angelegte Kanäle verbindet Godots Web-Audio nicht mit dem Ausgang, das Spiel bliebe dann stumm.
+- Shader-Warmup (`scripts/shader_warmup.gd`): WebGL übersetzt Shader erst beim ersten Zeichnen, mitten im Spiel gäbe das Hänger von 100–400 ms. Deshalb wird beim Start hinter einem Ladebildschirm alles einmal gerendert, und Musik und Soundeffekte werden vorab dekodiert.
+- Diagnose: Mit `?debug` an der URL schreibt `scripts/perf_monitor.gd` Bildrate, Hänger (mit auslösendem Spielereignis) und Audio-Zustand in die Browser-Konsole. Mit `&noglow`, `&noparticles`, `&nogrid` und `&nohud` lassen sich Effekte zum Eingrenzen abschalten. Das Preset „WebDebug“ hängt zusätzlich einen Audio-Pegelmesser an.
+
+```bash
+godot --headless --export-release "Web" build/web/index.html
+python3 -m http.server 8060 --directory build/web   # lokal testen: http://localhost:8060
+```
+
+Benötigt die Godot-Export-Templates 4.7.2 (Web) unter `~/.local/share/godot/export_templates/4.7.2.stable/`.

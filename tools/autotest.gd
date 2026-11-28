@@ -276,6 +276,53 @@ func _beam_log(what: String) -> void:
 		" sound_playing=", Sfx._beam.playing, " sound_paused=", Sfx._beam.stream_paused)
 
 
+## Hauptmenü-Patrouille, Highscore-Liste, Namenseingabe nach Game Over.
+func use_scores_steps() -> void:
+	_steps = [
+		[2.5, func(): _shot("menu_patrol")],
+		[3.0, func(): _menu()._on_scores()],
+		[3.6, func(): _shot("menu_highscores")],
+		[4.0, func():
+			_menu()._scores.close()
+			_menu()._main_box.get_child(0).pressed.emit()],
+		[5.0, func():
+			GameManager.score = 20500
+			GameManager.wave = 9
+			GameManager.hp = 1
+			GameManager.damage_player()],
+		[7.0, func(): _shot("name_entry")],
+		[7.2, func(): _key_char("D")],
+		[7.4, func(): _key_char("A")],
+		[7.6, func(): _key_char("N")],
+		[7.9, func(): _shot("name_typed")],
+		[8.1, func(): _key(KEY_ENTER)],
+		[8.6, func():
+			print("SCORES rank=", Highscores.last_rank, " eintrag=", Highscores.entries[Highscores.last_rank])
+			_shot("table")],
+		[9.0, func(): get_tree().root.get_node("Main/UI/GameOverPanel")._menu_button.pressed.emit()],
+		[9.6, func():
+			print("SCORES state=", GameManager.State.keys()[GameManager.state])
+			_shot("menu_after")],
+		[10.0, func(): get_tree().quit()],
+	]
+
+
+func _key(code: int) -> void:
+	var e := InputEventKey.new()
+	e.keycode = code
+	e.physical_keycode = code
+	e.pressed = true
+	Input.parse_input_event(e)
+
+
+func _key_char(c: String) -> void:
+	var e := InputEventKey.new()
+	e.keycode = OS.find_keycode_from_string(c)
+	e.unicode = c.unicode_at(0)
+	e.pressed = true
+	Input.parse_input_event(e)
+
+
 func use_boss_steps() -> void:
 	_steps = [
 		[1.0, func():

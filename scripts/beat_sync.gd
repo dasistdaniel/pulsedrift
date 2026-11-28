@@ -34,6 +34,7 @@ var _set_index := 0
 var _track_offset := 0.0   # song_time, bei der der aktuelle Durchlauf des Tracks begann
 var _plays := 0
 var _last_pos := 0.0
+var _wrapped_pos := 0.0
 var _clock := 0.0
 var _audio_stalled := 0.0
 var _pending := ""
@@ -44,10 +45,9 @@ func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	for list in SETS.values():
 		for n in list:
-			var s: AudioStreamWAV = load("res://assets/audio/%s.wav" % n)
-			s.loop_mode = AudioStreamWAV.LOOP_FORWARD
-			s.loop_begin = 0
-			s.loop_end = int(round(TRACK_BEATS * BEAT_LEN * s.mix_rate))
+			var s: AudioStreamOggVorbis = load("res://assets/audio/%s.ogg" % n)
+			s.loop = true
+			s.loop_offset = 0.0
 			_streams[n] = s
 	_player = AudioStreamPlayer.new()
 	_player.volume_db = -6.0
@@ -86,6 +86,15 @@ func _process(delta: float) -> void:
 		_audio_stalled = 0.0
 	_last_pos = pos
 
+	# Im Browser (Sample-Modus) springt die Position beim Loop nicht auf 0 zurück, sondern
+	# zählt weiter – Durchläufe dann aus der Position selbst ableiten.
+	while pos >= TRACK_LEN + 0.05:
+		pos -= TRACK_LEN
+	if pos < _wrapped_pos - 1.0 and _audio_stalled <= 0.25 and _player.get_playback_position() >= TRACK_LEN:
+		_track_offset += TRACK_LEN
+		_plays += 1
+	_wrapped_pos = pos
+
 	var t := _track_offset + pos
 	if _audio_stalled > 0.25:
 		t = _clock  # Fallback ohne funktionierende Audio-Uhr
@@ -121,6 +130,7 @@ func _switch(t: float) -> void:
 	_player.stream = _streams[current_track]
 	_player.play(into)
 	_last_pos = into
+	_wrapped_pos = into
 
 
 func time_to_next_beat() -> float:

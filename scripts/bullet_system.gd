@@ -106,7 +106,7 @@ func clear_enemy_bullets(center: Vector3, radius: float, to_score := false) -> i
 		var dx := b.pos.x - center.x
 		var dz := b.pos.z - center.z
 		if dx * dx + dz * dz <= r2:
-			if to_score and n % 3 == 0:
+			if to_score and n % 3 == 0 and n < 24:  # max. 8 Funken – viele Partikelsysteme pro Frame ruckeln im Browser
 				fx.spark(b.pos, b.color, 3)
 			enemy_bullets[i] = enemy_bullets[enemy_bullets.size() - 1]
 			enemy_bullets.pop_back()

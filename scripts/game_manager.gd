@@ -64,9 +64,17 @@ var _wave_time := 0.0
 var _wave_active := false
 var _hitstop_depth := 0
 var _run_id := 0
+var recent_events: Array = []   ## nur für die Web-Diagnose: [ms, text]
+
+
+func log_event(text: String) -> void:
+	recent_events.append([Time.get_ticks_msec(), text])
+	if recent_events.size() > 8:
+		recent_events.pop_front()
 
 
 func _ready() -> void:
+	best_score = Highscores.best()
 	reset_run()
 
 
@@ -103,7 +111,8 @@ func set_state(s: int) -> void:
 		BeatSync.play_set("menu")
 	match s:
 		State.PLAYING:
-			Input.mouse_mode = Input.MOUSE_MODE_CONFINED_HIDDEN
+			# Im Browser gibt es kein "Confined" – dort nur ausblenden
+			Input.mouse_mode = Input.MOUSE_MODE_HIDDEN if OS.has_feature("web") else Input.MOUSE_MODE_CONFINED_HIDDEN
 		_:
 			Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	state_changed.emit(s)

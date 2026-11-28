@@ -66,6 +66,8 @@ func _proc_mat(key: String, color: Color, vmin: float, vmax: float, damping: flo
 
 
 func _burst(pos: Vector3, mat: ParticleProcessMaterial, amount: int, life: float, emit_radius := 0.0) -> void:
+	if has_meta("disabled"):
+		return
 	var p := GPUParticles3D.new()
 	p.amount = amount
 	p.lifetime = life

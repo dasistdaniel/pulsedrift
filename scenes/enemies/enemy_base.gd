@@ -92,6 +92,7 @@ func die() -> void:
 	if dead:
 		return
 	dead = true
+	GameManager.log_event("tod " + name + (" (groß)" if big else ""))
 	remove_from_group("enemies")
 	arena.fx.explosion(global_position, fx_color, big)
 	GameManager.add_score(score_value)

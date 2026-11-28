@@ -1,4 +1,4 @@
-[gd_scene load_steps=7 format=3]
+[gd_scene load_steps=8 format=3]
 
 [ext_resource type="Script" path="res://scripts/main.gd" id="1_main"]
 [ext_resource type="PackedScene" path="res://scenes/arena.tscn" id="2_arena"]
@@ -6,6 +6,7 @@
 [ext_resource type="PackedScene" path="res://scenes/ui/card_draft.tscn" id="4_draft"]
 [ext_resource type="PackedScene" path="res://scenes/ui/main_menu.tscn" id="5_menu"]
 [ext_resource type="PackedScene" path="res://scenes/ui/pause_menu.tscn" id="6_pause"]
+[ext_resource type="Script" path="res://scenes/ui/game_over_panel.gd" id="7_gameover"]
 
 [node name="Main" type="Node"]
 process_mode = 3
@@ -38,5 +39,14 @@ process_mode = 1
 [node name="MainMenu" parent="UI" instance=ExtResource("5_menu")]
 
 [node name="CardDraft" parent="UI" instance=ExtResource("4_draft")]
+
+[node name="GameOverPanel" type="Control" parent="UI"]
+process_mode = 3
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+script = ExtResource("7_gameover")
 
 [node name="PauseMenu" parent="UI" instance=ExtResource("6_pause")]

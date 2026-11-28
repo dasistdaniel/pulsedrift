@@ -351,8 +351,14 @@ def sfx():
 
 if __name__ == "__main__":
     os.makedirs(OUT, exist_ok=True)
+    import subprocess
     for name, fn in TRACKS.items():
         save(name, fn(), 0.8)
+        # Musik als OGG Vorbis (~90 % kleiner, wichtig für den Web-Export); WAV danach löschen
+        wav = os.path.join(OUT, name + ".wav")
+        subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", wav, "-c:a", "libvorbis", "-q:a", "6",
+                        os.path.join(OUT, name + ".ogg")], check=True)
+        os.remove(wav)
     for name, x in sfx().items():
         save(name, x, 0.7)
     print("ok:", sorted(os.listdir(OUT)))

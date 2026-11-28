@@ -11,9 +11,10 @@ static var _font: Font
 
 static func font() -> Font:
 	if _font == null:
-		var f := SystemFont.new()
-		f.font_names = PackedStringArray(["JetBrains Mono", "Fira Code", "DejaVu Sans Mono", "Noto Sans Mono", "monospace"])
-		f.font_weight = 700
+		# Eingebettete Schrift (DejaVu, freie Lizenz) – im Browser gibt es keine System-Schriften.
+		# DejaVu Sans Bold als Fallback für Symbole, die der Mono-Schnitt nicht hat (⋔ ⟲ ≫).
+		var f: FontFile = load("res://assets/fonts/DejaVuSansMono-Bold.ttf")
+		f.fallbacks = [load("res://assets/fonts/DejaVuSans-Bold.ttf")]
 		f.antialiasing = TextServer.FONT_ANTIALIASING_GRAY
 		_font = f
 	return _font

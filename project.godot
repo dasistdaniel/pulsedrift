@@ -19,6 +19,7 @@ config/icon="res://icon.svg"
 [autoload]
 
 Settings="*res://scripts/settings.gd"
+Highscores="*res://scripts/highscores.gd"
 GameManager="*res://scripts/game_manager.gd"
 BeatSync="*res://scripts/beat_sync.gd"
 Sfx="*res://scripts/sfx.gd"

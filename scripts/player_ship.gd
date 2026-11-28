@@ -209,6 +209,7 @@ func explode() -> void:
 func _process(delta: float) -> void:
 	if not alive:
 		return
+	visible = GameManager.state != GameManager.State.TITLE  # im Hauptmenü fliegt die Patrouille
 	_t += delta
 	_move(delta)
 	var enemy: Node3D = arena.nearest_enemy(global_position)

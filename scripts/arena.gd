@@ -34,6 +34,36 @@ func _ready() -> void:
 	GameManager.player = player
 	_floor_mat = floor_mesh.get_active_material(0)
 	sun.rotation_degrees = Vector3(-60, 30, 0)
+	if RenderingServer.get_current_rendering_method() == "gl_compatibility":
+		_tune_for_compatibility()
+	GameManager.state_changed.connect(_on_state)
+
+
+## Hauptmenü: dekorative Patrouille an, sonst aus.
+var _patrol: Node3D
+
+
+func _on_state(s: int) -> void:
+	var title: bool = s == GameManager.State.TITLE
+	if title and not is_instance_valid(_patrol):
+		_patrol = Node3D.new()
+		_patrol.set_script(preload("res://scripts/menu_patrol.gd"))
+		_patrol.fx = fx
+		add_child(_patrol)
+	elif not title and is_instance_valid(_patrol):
+		_patrol.queue_free()
+		_patrol = null
+
+
+## Web/Compatibility-Renderer (WebGL 2): Glow fällt dort schwächer aus und dunkle Farben
+## werden anders umgesetzt – hier angleichen, damit der Look dem Desktop (Forward+) nahekommt.
+func _tune_for_compatibility() -> void:
+	var env: Environment = $WorldEnvironment.environment
+	env.glow_intensity = 1.4
+	env.glow_bloom = 0.12
+	env.glow_hdr_threshold = 0.85
+	_floor_mat.set_shader_parameter("base_col", Vector3(0.05, 0.035, 0.1))
+	_floor_mat.set_shader_parameter("line_col", Vector3(0.11, 0.17, 0.44))
 
 
 func _process(_delta: float) -> void:
@@ -112,6 +142,7 @@ func queue_spawn(info: Dictionary) -> void:
 func spawn_enemy_now(type: String, pos: Vector3) -> void:
 	var scene: PackedScene = {"spinner": SPINNER, "heavy": HEAVY, "dasher": DASHER, "sniper": SNIPER, "splitter": SPLITTER}.get(type, SWARMER)
 	var e: Node3D = scene.instantiate()
+	GameManager.log_event("spawn " + type)
 	e.position = pos  # vor add_child, damit _ready schon die Spawn-Position kennt
 	enemies_root.add_child(e)
 
@@ -155,6 +186,7 @@ func _free_spot(min_dist: float) -> Vector3:
 
 
 func spawn_pickup(pos: Vector3, kind: String, power: String) -> void:
+	GameManager.log_event("drop " + power)
 	var p: Node3D = PICKUP.instantiate()
 	p.kind = kind
 	p.power = power

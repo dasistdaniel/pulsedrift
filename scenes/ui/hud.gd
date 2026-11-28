@@ -184,14 +184,8 @@ func _draw_banner() -> void:
 
 
 func _draw_game_over() -> void:
+	# Kopfbereich; Namenseingabe und Highscore-Liste übernimmt game_over_panel.gd
 	var a := clampf(_state_time / 0.6, 0.0, 1.0)
-	draw_rect(Rect2(0, 0, 1920, 1080), Color(0.03, 0, 0.04, 0.6 * a))
-	_ctext(400, "SCHIFF ZERSTÖRT", 110, Color(1.0, 0.25, 0.4, a), 14)
-	_ctext(500, "PUNKTE  %d" % GameManager.score, 44, Color(1, 1, 1, a))
-	_ctext(556, "WELLE  %d" % GameManager.wave, 32, Color(CYAN.r, CYAN.g, CYAN.b, a))
-	if GameManager.score >= GameManager.best_score and GameManager.score > 0:
-		_ctext(610, "NEUER BESTWERT!", 30, Color(1.0, 0.8, 0.2, a))
-	else:
-		_ctext(610, "BESTWERT  %d" % GameManager.best_score, 26, Color(DIM.r, DIM.g, DIM.b, a))
-	if can_restart():
-		_ctext(780, "KLICKEN FÜR HAUPTMENÜ", 38, Color(1, 1, 1, 0.75 + 0.25 * sin(_state_time * 2.5)))
+	draw_rect(Rect2(0, 0, 1920, 1080), Color(0.03, 0, 0.04, 0.72 * a))
+	_ctext(170, "SCHIFF ZERSTÖRT", 96, Color(1.0, 0.25, 0.4, a), 14)
+	_ctext(250, "PUNKTE %d   ·   WELLE %d" % [GameManager.score, GameManager.wave], 38, Color(1, 1, 1, a))

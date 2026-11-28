@@ -9,6 +9,14 @@ var _autotest := false
 
 func _ready() -> void:
 	GameManager.set_state(GameManager.State.TITLE)
+	# Web/Compatibility: Shader einmal vorab übersetzen, sonst ruckelt es bei jedem neuen Effekt
+	if RenderingServer.get_current_rendering_method() == "gl_compatibility":
+		var warm: Node = preload("res://scripts/shader_warmup.gd").new()
+		add_child(warm)
+		warm.finished.connect(warm.queue_free)
+		warm.run.call_deferred($GameView/SubViewport/Arena, self)
+	if OS.has_feature("web") and str(JavaScriptBridge.eval("location.search")).contains("debug"):
+		add_child(preload("res://scripts/perf_monitor.gd").new())
 	for arg in OS.get_cmdline_user_args():
 		if arg.begins_with("--autotest="):
 			var t: Node = load("res://tools/autotest.gd").new()
@@ -27,6 +35,8 @@ func _ready() -> void:
 				t.use_legend_steps()
 			if "--beamdraft" in OS.get_cmdline_user_args():
 				t.use_beam_draft_steps()
+			if "--scores" in OS.get_cmdline_user_args():
+				t.use_scores_steps()
 			add_child(t)
 			_autotest = true
 
@@ -49,10 +59,6 @@ func _unhandled_input(event: InputEvent) -> void:
 					GameManager.use_offense()
 				elif event.button_index == MOUSE_BUTTON_RIGHT:
 					GameManager.use_defense()
-			GameManager.State.GAME_OVER:
-				if event.button_index == MOUSE_BUTTON_LEFT and hud.can_restart():
-					Sfx.play("ui_select", -4.0, 0.0)
-					GameManager.to_title()
 	elif event is InputEventKey and event.pressed and not event.echo:
 		if event.keycode == KEY_ESCAPE:
 			if GameManager.state == GameManager.State.PLAYING:
