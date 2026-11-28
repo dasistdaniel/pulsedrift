@@ -2,6 +2,8 @@
 
 Casual Bullet Hell / Arcade Roguelite – Godot 4.7, siehe [pulse_drift_gdd_md.md](pulse_drift_gdd_md.md).
 
+**Im Browser spielen:** https://dasistdaniel.github.io/pulsedrift/ (wird bei jedem Push auf `main` per GitHub Actions neu gebaut)
+
 ## Starten
 
 ```bash
