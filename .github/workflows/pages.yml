@@ -62,6 +62,7 @@ jobs:
           godot --headless --import || true
           mkdir -p build/web
           godot --headless --export-release "Web" build/web/index.html
+          cp assets/social/preview.png build/web/preview.png
           ls -la build/web
           test -f build/web/index.wasm
 
