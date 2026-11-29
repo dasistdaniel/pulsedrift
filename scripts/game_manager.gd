@@ -46,6 +46,8 @@ const GRAZE_RADIUS := 0.75      ## zusätzlicher Abstand zur Hitbox, der als "kn
 const GRAZE_FULL := 40          ## Streifer bis zum Gratis-Offensiv-Powerup
 const MAX_SHIELD := 3
 const BOSS_EVERY := 5   ## jede 5. Welle endet die Stage mit einem Heavy
+const BOSS_ORDER := ["heavy", "carrier", "warden"]
+const BOSS_NAMES := {"heavy": "DREADNOUGHT", "carrier": "BRUTMUTTER", "warden": "PRISMA"}
 const DROP_CHANCE := 0.15
 const OFFENSE_POWERS := ["hyper_beam", "overdrive"]
 const DEFENSE_POWERS := ["emp", "phase_shield"]
@@ -177,7 +179,7 @@ func start_wave(n: int) -> void:
 	_wave_active = true
 	BeatSync.play_set("boss" if is_boss_wave(n) else "game")
 	if is_boss_wave(n):
-		banner.emit("WARNUNG", "HEAVY NÄHERT SICH · WELLE %d" % n)
+		banner.emit("WARNUNG", "%s NÄHERT SICH · WELLE %d" % [BOSS_NAMES[boss_type(n)], n])
 		Sfx.play("telegraph", 0.0, 0.0, 0.5)
 	else:
 		banner.emit("WELLE %d" % n, "")
@@ -188,11 +190,19 @@ func is_boss_wave(n: int) -> bool:
 	return n % BOSS_EVERY == 0
 
 
+## Welcher Heavy kommt? Abwechselnd Dreadnought → Brutmutter → Prisma → wieder von vorn.
+func boss_type(n: int) -> String:
+	return BOSS_ORDER[(n / BOSS_EVERY - 1) % BOSS_ORDER.size()]
+
+
 func _build_wave(n: int) -> Array:
 	var q: Array = []
 	if is_boss_wave(n):
-		q.append({"t": 1.5, "type": "heavy"})
-		for g in 2 + n / BOSS_EVERY:
+		q.append({"t": 1.5, "type": boss_type(n)})
+		var groups: int = 2 + n / BOSS_EVERY
+		if boss_type(n) == "carrier":
+			groups = 1  # die Brutmutter bringt ihre Swarmer selbst mit
+		for g in groups:
 			var edge := randi() % 4
 			var along := randf_range(-0.7, 0.7)
 			for k in 4:

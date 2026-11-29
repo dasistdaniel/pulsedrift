@@ -4,6 +4,9 @@ extends Node3D
 const SWARMER := preload("res://scenes/enemies/swarmer.tscn")
 const SPINNER := preload("res://scenes/enemies/spinner.tscn")
 const HEAVY := preload("res://scenes/enemies/heavy.tscn")
+const CARRIER := preload("res://scenes/enemies/carrier.tscn")
+const WARDEN := preload("res://scenes/enemies/warden.tscn")
+const BOSS_COLORS := {"heavy": Color(1.0, 0.45, 0.1), "carrier": Color(1.0, 0.3, 0.6), "warden": Color(0.5, 0.32, 1.0)}
 const DASHER := preload("res://scenes/enemies/dasher.tscn")
 const SNIPER := preload("res://scenes/enemies/sniper.tscn")
 const SPLITTER := preload("res://scenes/enemies/splitter.tscn")
@@ -113,10 +116,10 @@ func queue_spawn(info: Dictionary) -> void:
 	marker.set_script(SPAWN_MARKER)
 	var pos: Vector3
 	var enemy_pos: Vector3
-	if info.type == "heavy":
+	if info.type in BOSS_COLORS:
 		pos = Vector3(0, 0, -6.0)
 		enemy_pos = Vector3(0, 0, -13.0)
-		marker.setup(self, "heavy", enemy_pos, Color(1.0, 0.45, 0.1), 2.2, 3.4)
+		marker.setup(self, info.type, enemy_pos, BOSS_COLORS[info.type], 2.2, 3.4)
 	elif info.type == "sniper":
 		pos = _edge_spot(6.0)
 		enemy_pos = pos
@@ -140,7 +143,7 @@ func queue_spawn(info: Dictionary) -> void:
 
 
 func spawn_enemy_now(type: String, pos: Vector3) -> void:
-	var scene: PackedScene = {"spinner": SPINNER, "heavy": HEAVY, "dasher": DASHER, "sniper": SNIPER, "splitter": SPLITTER}.get(type, SWARMER)
+	var scene: PackedScene = {"spinner": SPINNER, "heavy": HEAVY, "carrier": CARRIER, "warden": WARDEN, "dasher": DASHER, "sniper": SNIPER, "splitter": SPLITTER}.get(type, SWARMER)
 	var e: Node3D = scene.instantiate()
 	GameManager.log_event("spawn " + type)
 	e.position = pos  # vor add_child, damit _ready schon die Spawn-Position kennt

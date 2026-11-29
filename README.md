@@ -20,7 +20,7 @@ Steuerung: Maus bewegen = ausweichen · LMB = Offensiv-Powerup · RMB = Defensiv
 | 3D-Modelle (Blender muss laufen, MCP-Addon verbunden) | `python3 tools/blender_bridge.py tools/blender_models.py` |
 | 5 Musik-Tracks + SFX (numpy) | `python3 tools/synth_audio.py` |
 | Automatischer Spieltest mit Screenshots | `godot --path . -- --autotest=/pfad/zu/ordner` |
-| Boss-Test (Welle 5, alle Phasen) | `godot --path . -- --autotest=/pfad/zu/ordner --boss` |
+| Boss-Test (Welle 5, alle Phasen) | `godot --path . -- --autotest=/pfad/zu/ordner --boss` (andere Heavies: `--bosstype=carrier` oder `--bosstype=warden`) |
 | Hauptmenü & Einstellungen | `godot --path . -- --autotest=/pfad/zu/ordner --menu` |
 | Pausenmenü (Esc-Ablauf) | `godot --path . -- --autotest=/pfad/zu/ordner --pause` |
 | Legendäre Karten | `godot --path . -- --autotest=/pfad/zu/ordner --legend` |
@@ -50,15 +50,25 @@ Steuerung: Maus bewegen = ausweichen · LMB = Offensiv-Powerup · RMB = Defensiv
 - Glow: Intensität 0.8 wie im GDD, Bloom aber nur 0.08 statt 0.3, sonst wird die ganze Arena milchig und die Bullets verlieren ihre Farbe.
 - Die Maus-Projektion rechnet mit der unverwackelten Basis-Kamera, damit Screen-Shake das Schiff nicht zittern lässt.
 
-## Heavy / Mini-Boss „Dreadnought“
+## Heavies / Mini-Bosse
 
-Jede 5. Welle ist eine Boss-Welle: Der Heavy kommt mit Vorwarnung von oben, dazu einige Swarmer als Eskorte.
+Jede 5. Welle ist eine Boss-Welle: Ein Heavy kommt mit Vorwarnung von oben, dazu einige Swarmer als Eskorte. Die drei Heavies wechseln sich ab: Welle 5 Dreadnought, 10 Brutmutter, 15 Prisma, dann wieder von vorn (mit mehr HP). Alle folgen demselben Ablauf: Schild, solange ihre Anbauteile leben → Kern verwundbar → unter 40 % HP Kern instabil. Gemeinsame Logik in `scenes/enemies/heavy_base.gd`.
+
+### Dreadnought (orange)
 
 1. **Schildphase:** Der Kern ist geschützt. 4 zerstörbare Geschütztürme feuern gezielte 3er-Salven, versetzt auf jeden 4. Beat. Der Kern selbst feuert langsame Ringe. Das Auto-Aim bevorzugt ungeschützte Ziele.
 2. **Kern verwundbar:** Sind alle Türme zerstört, bricht der Schild (Hitstop und Banner). Dann kommen Doppel-Spiralen und gezielte Fächer.
 3. **Kern instabil** (unter 40 % HP): Ringe auf jeden 2. Beat, Fächer, Spiralen. Der Boss bewegt sich schneller und pulsiert rot.
 
-Bei der Zerstörung laufen Kettenexplosionen, alle Gegner-Bullets werden zu Punkten, es gibt 5000 Punkte und zwei garantierte Powerups. Phase-Shield-Kontakt richtet am Boss nur Dauerschaden an und tötet ihn nicht sofort.
+### Brutmutter (pink)
+
+Träger mit zwei zerstörbaren Hangars. Die Hangars glühen zwei Beats vor und schicken dann je 3 Mini-Swarmer los (gedeckelt, damit es nicht ausufert), dazwischen kleine gezielte Fächer. Der Kern feuert einen **Lückenvorhang**: einen breiten Fächer nach unten mit einer Lücke genau dort, wo du gerade bist – stehen bleiben oder gezielt in die Lücke ziehen. Danach Blüten-Spiralen; im instabilen Kern startet sie selbst Swarmer.
+
+### Prisma (violett)
+
+Kristallkern mit drei kreisenden Satelliten, die gezielte Salven feuern. Aus den vier Emittern des sich drehenden Kerns kommen **Laser**: zwei Beats dünne Ziellinie, dann acht Beats ein breiter Strahl, der weiter mitdreht – umkreisen statt fliehen. Erst 2 Strahlen, im instabilen Kern 4 (auf Leicht 2), dazu Ringe und Fächer.
+
+Bei der Zerstörung laufen Kettenexplosionen, alle Gegner-Bullets werden zu Punkten, es gibt 5000–6000 Punkte und zwei garantierte Powerups. Phase-Shield-Kontakt richtet an Heavies nur Dauerschaden an und tötet sie nicht sofort.
 
 ## Gegner
 
@@ -69,7 +79,7 @@ Bei der Zerstörung laufen Kettenexplosionen, alle Gegner-Bullets werden zu Punk
 | Dasher (gelb) | 2 | Zeigt 2 Beats lang eine gestrichelte Ziellinie, sticht dann auf dem Beat bis zur Wand |
 | Splitter (violett) | 3 | Träge und zäh, zerfällt beim Tod in 3 Mini-Swarmer |
 | Sniper (grün) | 4 | Verfolgt dich träge mit dem Laser, rastet 1 Beat vorher ein und feuert dann eine schnelle 5er-Salve |
-| Heavy (orange) | 5, 10, … | Mini-Boss, siehe unten |
+| Heavies | 5, 10, 15, … | Dreadnought, Brutmutter, Prisma im Wechsel, siehe oben |
 
 ## Legendäre Karten
 

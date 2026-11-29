@@ -10,6 +10,8 @@ const MODELS := [
 	"res://assets/models/spinner.glb", "res://assets/models/dasher.glb",
 	"res://assets/models/sniper.glb", "res://assets/models/splitter.glb",
 	"res://assets/models/heavy_hull.glb", "res://assets/models/heavy_turret.glb",
+	"res://assets/models/carrier_hull.glb", "res://assets/models/carrier_bay.glb",
+	"res://assets/models/warden_core.glb", "res://assets/models/warden_node.glb",
 	"res://assets/models/capsule_offense.glb", "res://assets/models/capsule_defense.glb",
 ]
 const FRAMES := 6

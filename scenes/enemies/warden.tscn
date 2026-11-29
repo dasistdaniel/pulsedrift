@@ -1,0 +1,17 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scenes/enemies/warden.gd" id="1_s"]
+[ext_resource type="PackedScene" path="res://assets/models/warden_core.glb" id="2_model"]
+
+[node name="Warden" type="Node3D"]
+script = ExtResource("1_s")
+base_hp = 140.0
+radius = 1.6
+score_value = 6000
+big = true
+kill_on_contact = false
+fx_color = Color(0.5, 0.32, 1, 1)
+
+[node name="Model" parent="." instance=ExtResource("2_model")]
+
+[node name="Turrets" type="Node3D" parent="."]

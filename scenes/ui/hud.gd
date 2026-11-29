@@ -115,21 +115,22 @@ func _draw_boss() -> void:
 	if b == null or not is_instance_valid(b):
 		return
 	var r := Rect2(960 - 380, 112, 760, 18)
-	var orange := Color(1.0, 0.45, 0.1)
-	_text(Vector2(r.position.x, r.position.y - 8), "HEAVY · " + b.BOSS_NAME, 20, orange, HORIZONTAL_ALIGNMENT_LEFT, -1, 6)
+	var orange: Color = b.main_color
+	var parts: int = b.turret_count
+	_text(Vector2(r.position.x, r.position.y - 8), "HEAVY · " + b.boss_name, 20, orange, HORIZONTAL_ALIGNMENT_LEFT, -1, 6)
 	draw_rect(r.grow(3), Color(0, 0, 0, 0.7))
 	if b.phase <= 1:
-		# Schildphase: ein Segment pro Geschützturm
-		var seg := (r.size.x - 3 * 6) / 4.0
-		for i in 4:
+		# Schildphase: ein Segment pro zerstörbarem Teil
+		var seg := (r.size.x - (parts - 1) * 6) / float(parts)
+		for i in parts:
 			var sr := Rect2(r.position.x + i * (seg + 6), r.position.y, seg, r.size.y)
 			if i < b.turrets_alive:
-				draw_rect(sr, Color(1.0, 0.75, 0.15))
+				draw_rect(sr, b.accent_color)
 			else:
 				draw_rect(sr, Color(0.4, 0.3, 0.2, 0.6), false, 2.0)
-		_text(Vector2(r.position.x, r.position.y + 44), "GESCHÜTZE %d/4 · KERN GESCHÜTZT" % b.turrets_alive, 18, DIM, HORIZONTAL_ALIGNMENT_RIGHT, r.size.x, 6)
+		_text(Vector2(r.position.x, r.position.y + 44), "%s %d/%d · KERN GESCHÜTZT" % [b.part_name, b.turrets_alive, parts], 18, DIM, HORIZONTAL_ALIGNMENT_RIGHT, r.size.x, 6)
 	else:
-		var c := Color(1.0, 0.2, 0.25) if b.phase == 3 else orange
+		var c: Color = b.hot_color if b.phase == 3 else orange
 		draw_rect(Rect2(r.position, Vector2(r.size.x * b.hp_fraction(), r.size.y)), c)
 		draw_line(Vector2(r.position.x + r.size.x * 0.4, r.position.y - 3), Vector2(r.position.x + r.size.x * 0.4, r.end.y + 3), Color(1, 1, 1, 0.6), 2.0)
 		var label := "KERN INSTABIL" if b.phase == 3 else "KERN VERWUNDBAR"

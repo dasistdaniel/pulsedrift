@@ -1,0 +1,16 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scenes/enemies/carrier_bay.gd" id="1_s"]
+[ext_resource type="PackedScene" path="res://assets/models/carrier_bay.glb" id="2_model"]
+
+[node name="CarrierBay" type="Node3D"]
+script = ExtResource("1_s")
+base_hp = 30.0
+radius = 0.8
+score_value = 600
+big = false
+kill_on_contact = false
+fx_color = Color(1, 0.3, 0.6, 1)
+
+[node name="Model" parent="." instance=ExtResource("2_model")]
+

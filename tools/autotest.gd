@@ -404,14 +404,20 @@ func _diff_run(d: int) -> void:
 
 
 func use_boss_steps() -> void:
+	# --bosstype=carrier|warden testet die anderen Heavies (Welle 10 bzw. 15)
+	var wave := 5
+	for arg in OS.get_cmdline_user_args():
+		if arg.begins_with("--bosstype="):
+			wave = 5 * (1 + GameManager.BOSS_ORDER.find(arg.get_slice("=", 1)))
 	_steps = [
 		[1.0, func():
 			GameManager.start_run()
 			GameManager.max_hp = 99
 			GameManager.hp = 99
 			_autopilot = true
-			GameManager.start_wave(5)],
+			GameManager.start_wave(wave)],
 		[5.5, func(): _shot("boss_entry")],
+		[8.0, func(): _shot("boss_phase1a")],
 		[10.0, func(): _shot("boss_phase1")],
 		[10.5, func():
 			for t in GameManager.boss.turrets_root.get_children():
