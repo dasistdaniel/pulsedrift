@@ -21,6 +21,7 @@ var _menu_button: Button
 var _share_button: Button
 var _versus: Label
 var _share_t := 0.0
+var _entry_hint: Label
 var _stats_panel: PanelContainer
 var _stats_grid: GridContainer
 var _cards_panel: PanelContainer
@@ -78,7 +79,8 @@ func _build_entry() -> void:
 	ok.mouse_entered.connect(func(): Sfx.play("ui_hover", -10.0, 0.05))
 	ok.pressed.connect(_confirm)
 	_entry_box.add_child(ok)
-	_entry_box.add_child(_label("MAUSRAD ODER ▲/▼ ÄNDERT · TASTATUR TIPPT DIREKT · ENTER BESTÄTIGT", 18, DIM))
+	_entry_hint = _label("", 18, DIM)
+	_entry_box.add_child(_entry_hint)
 
 
 func _arrow(glyph: String, slot: int, dir: int) -> Button:
@@ -253,6 +255,8 @@ func _start_entry() -> void:
 	for i in Highscores.NAME_LEN:
 		_letters.append(maxi(Highscores.CHARS.find(proposal[i]), 0))
 	_active = 0
+	_entry_hint.text = "▲/▼ ANTIPPEN ÄNDERT · EINTRAGEN BESTÄTIGT" if GameManager.touch_mode \
+		else "MAUSRAD ODER ▲/▼ ÄNDERT · TASTATUR TIPPT DIREKT · ENTER BESTÄTIGT"
 	_entry_box.visible = true
 	_refresh_slots()
 	Sfx.play("wave_clear", -4.0, 0.0, 1.2)

@@ -81,6 +81,16 @@ Bei der Zerstörung laufen Kettenexplosionen, alle Gegner-Bullets werden zu Punk
 | Sniper (grün) | 4 | Verfolgt dich träge mit dem Laser, rastet 1 Beat vorher ein und feuert dann eine schnelle 5er-Salve |
 | Heavies | 5, 10, 15, … | Dreadnought, Brutmutter, Prisma im Wechsel, siehe oben |
 
+## Handy-Steuerung
+
+Schaltet sich beim ersten Fingertipp ein (echte Mausbewegung schaltet zurück), am PC ändert sich nichts. Code in `scenes/ui/touch_controls.gd`.
+
+- **Steuern:** irgendwo wischen – das Schiff bewegt sich relativ zum Finger mit (Faktor 1,25), der Finger verdeckt es also nicht.
+- **Powerups:** zwei runde Buttons unten rechts (Angriff / Schutz) mit Füllstand des Speichers; aus Fingertipps erzeugte Mausklicks zünden nichts.
+- **Pause:** Button oben links.
+- **Hochformat:** die Webseite zeigt „Handy quer halten“ (HTML-Overlay im Web-Export), eine laufende Runde pausiert.
+- Beim ersten Tipp versucht der Browser Vollbild + Querformat-Sperre (je nach Browser erlaubt).
+
 ## Ergebnis teilen
 
 Nach dem Game Over kopiert **ERGEBNIS TEILEN** einen Text mit Link in die Zwischenablage, z. B. für WhatsApp:

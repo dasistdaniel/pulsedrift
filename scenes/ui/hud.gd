@@ -18,7 +18,6 @@ var _note := ""
 var _note_color := Color.WHITE
 var _note_t := 0.0
 
-const POWER_SHORT := {"hyper_beam": "BEAM", "overdrive": "OVERDR.", "emp": "EMP", "phase_shield": "PHASE"}
 const SLOT_W := 300.0
 const SLOT_H := 84.0
 const MINI_W := 120.0
@@ -194,7 +193,7 @@ func _slot_row(kind: String, label: String) -> void:
 			var c: Color = GameManager.POWER_COLORS[q[i]]
 			draw_rect(r, PANEL_BG)
 			draw_rect(r, Color(c.r, c.g, c.b, 0.85), false, 3.0)
-			_text(r.position + Vector2(0, 38), POWER_SHORT[q[i]], 20, c, HORIZONTAL_ALIGNMENT_CENTER, MINI_W, 0)
+			_text(r.position + Vector2(0, 38), GameManager.POWER_SHORT[q[i]], 20, c, HORIZONTAL_ALIGNMENT_CENTER, MINI_W, 0)
 		else:
 			draw_rect(r, Color(0.02, 0.02, 0.06, 0.45))
 			draw_rect(r, Color(0.35, 0.38, 0.5, 0.45), false, 2.0)

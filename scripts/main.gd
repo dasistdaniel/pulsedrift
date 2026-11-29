@@ -9,6 +9,10 @@ var _autotest := false
 
 func _ready() -> void:
 	GameManager.set_state(GameManager.State.TITLE)
+	# Handy-Steuerung über dem HUD, unter Menüs/Draft/Pause (wird erst bei Touch sichtbar)
+	var touch := TouchControls.new()
+	$UI.add_child(touch)
+	$UI.move_child(touch, 1)
 	# Web/Compatibility: Shader einmal vorab übersetzen, sonst ruckelt es bei jedem neuen Effekt
 	if RenderingServer.get_current_rendering_method() == "gl_compatibility":
 		var warm: Node = preload("res://scripts/shader_warmup.gd").new()
@@ -50,8 +54,8 @@ func _ready() -> void:
 
 
 func _process(_delta: float) -> void:
-	if _autotest:
-		return
+	if _autotest or GameManager.touch_mode:
+		return  # Touch: touch_controls.gd setzt das Ziel relativ zum Finger
 	# Projektion auf die Spielfläche (Y = 0). Bei orthografischer Top-Down-Kamera ist der Raycast
 	# eine lineare Abbildung; wir rechnen mit der unverwackelten Basis-Kamera, damit Screen-Shake
 	# und Beat-Zoom das Schiff nicht zittern lassen.
@@ -61,6 +65,8 @@ func _process(_delta: float) -> void:
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventMouseButton and event.pressed:
+		if event.device == InputEvent.DEVICE_ID_EMULATION:
+			return  # aus Fingertipps erzeugte Klicks zünden keine Powerups (dafür gibt es Buttons)
 		match GameManager.state:
 			GameManager.State.PLAYING:
 				if event.button_index == MOUSE_BUTTON_LEFT:

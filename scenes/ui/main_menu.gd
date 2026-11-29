@@ -11,6 +11,7 @@ var _settings: SettingsPanel
 var _scores: HighscorePanel
 var _info: Label
 var _challenge: Label
+var _controls: Label
 var _subtitle: Label
 var _logo: Array = []
 var _diff_box: VBoxContainer
@@ -63,7 +64,10 @@ func _ready() -> void:
 	_scores.size = Vector2(660, 0)
 	_scores.closed.connect(func(): _show_settings(false))
 
-	_place_centered(_label("MAUS — AUSWEICHEN   ·   ZIELEN & SCHIESSEN AUTOMATISCH   ·   LMB / RMB — POWERUPS   ·   ESC — PAUSE", 20, DIM, 6), 930)
+	_controls = _label("", 20, DIM, 6)
+	_place_centered(_controls, 930)
+	_update_controls_hint()
+	GameManager.touch_mode_changed.connect(_update_controls_hint)
 	_info = _label("", 22, Color(1.0, 0.8, 0.2), 6)
 	_place_centered(_info, 980)
 
@@ -116,6 +120,13 @@ func _on_state(s: int) -> void:
 		if GameManager.last_wave > 0:
 			parts.append("LETZTER RUN: WELLE %d · %d PUNKTE" % [GameManager.last_wave, GameManager.last_score])
 		_info.text = "   ·   ".join(parts)
+
+
+func _update_controls_hint() -> void:
+	if GameManager.touch_mode:
+		_controls.text = "FINGER WISCHEN — STEUERN   ·   SCHIESSEN AUTOMATISCH   ·   RUNDE BUTTONS — POWERUPS"
+	else:
+		_controls.text = "MAUS — AUSWEICHEN   ·   ZIELEN & SCHIESSEN AUTOMATISCH   ·   LMB / RMB — POWERUPS   ·   ESC — PAUSE"
 
 
 func _show_settings(on: bool) -> void:

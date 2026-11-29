@@ -5,6 +5,7 @@ signal state_changed(state: int)
 signal hp_changed
 signal score_changed
 signal slots_changed
+signal touch_mode_changed
 signal banner_small(text: String, color: Color)   ## kurzer Hinweis über den Slots
 signal wave_started(wave: int)
 signal banner(title: String, subtitle: String)
@@ -55,6 +56,7 @@ const DROP_CHANCE := 0.15
 const OFFENSE_POWERS := ["hyper_beam", "overdrive"]
 const DEFENSE_POWERS := ["emp", "phase_shield"]
 const POWER_NAMES := {"hyper_beam": "Hyper-Beam", "overdrive": "Overdrive", "emp": "EMP-Schockwelle", "phase_shield": "Phase-Shield"}
+const POWER_SHORT := {"hyper_beam": "BEAM", "overdrive": "OVERDR.", "emp": "EMP", "phase_shield": "PHASE"}
 const POWER_COLORS := {"hyper_beam": Color(1.0, 0.55, 0.1), "overdrive": Color(1.0, 0.85, 0.2), "emp": Color(0.2, 0.85, 1.0), "phase_shield": Color(0.5, 0.6, 1.0)}
 
 var state := State.TITLE
@@ -63,6 +65,7 @@ var arena: Node3D
 var player: Node3D
 var boss: Node3D       ## aktiver Heavy (für die HUD-Bossleiste)
 var mouse_world := Vector3.ZERO
+var touch_mode := false   ## Handy-Steuerung aktiv (erster Fingertipp), siehe touch_controls.gd
 
 var wave := 0
 var score := 0
@@ -127,6 +130,12 @@ func reset_run() -> void:
 	hp_changed.emit()
 	score_changed.emit()
 	slots_changed.emit()
+
+
+func set_touch_mode(on: bool) -> void:
+	if touch_mode != on:
+		touch_mode = on
+		touch_mode_changed.emit()
 
 
 func set_state(s: int) -> void:
