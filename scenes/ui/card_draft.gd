@@ -146,7 +146,7 @@ func _label(text: String, size: int, color: Color) -> Label:
 
 func _glyph(id: String) -> String:
 	return {"split_core": "⋔", "rapid_cycling": "≫", "ricochet": "⟲", "piercing": "➶",
-		"thrusters": "▲", "gravity": "◎", "hull": "✚", "bass_emp": "◉", "capacitor": "⚡",
+		"thrusters": "▲", "gravity": "◎", "hull": "✚", "bass_emp": "◉", "capacitor": "⚡", "storage": "☰",
 		"beat_drop": "✺", "phoenix": "♛", "graze": "≈", "drone": "◈"}.get(id, "◆")
 
 

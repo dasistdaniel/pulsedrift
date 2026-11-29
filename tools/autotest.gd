@@ -24,17 +24,17 @@ func _ready() -> void:
 		[7.0, func(): _shot("wave1_early")],
 		[11.0, func(): _shot("wave1_bullets")],
 		[11.5, func():
-			GameManager.offense_slot = "hyper_beam"
+			GameManager.offense_queue = ["hyper_beam"]
 			GameManager.use_offense()],
 		[12.5, func(): _shot("hyper_beam")],
 		[14.5, func():
-			GameManager.defense_slot = "emp"
+			GameManager.defense_queue = ["emp"]
 			GameManager.use_defense()],
 		[14.7, func(): _shot("emp")],
 		[16.0, func():
-			GameManager.offense_slot = "overdrive"
+			GameManager.offense_queue = ["overdrive"]
 			GameManager.use_offense()
-			GameManager.defense_slot = "phase_shield"
+			GameManager.defense_queue = ["phase_shield"]
 			GameManager.use_defense()],
 		[17.0, func(): _shot("overdrive_phase")],
 		[18.0, func(): GameManager.arena.spawn_pickup(Vector3(4, 0, -3), "offense", "hyper_beam")],
@@ -233,7 +233,7 @@ func use_legend_steps() -> void:
 			_autopilot = true],
 		[8.0, func(): _shot("drone_beatdrop")],
 		[12.0, func():
-			print("LEGEND Grazing: charge=", GameManager.graze_charge, " offense_slot=", GameManager.offense_slot, " score=", GameManager.score)
+			print("LEGEND Grazing: charge=", GameManager.graze_charge, " offense_queue=", GameManager.offense_queue, " score=", GameManager.score)
 			_shot("graze_hud")],
 		[12.5, func():
 			GameManager.max_hp = 3
@@ -258,7 +258,7 @@ func use_beam_draft_steps() -> void:
 			GameManager.hp = 99
 			_autopilot = true],
 		[4.0, func():
-			GameManager.offense_slot = "hyper_beam"
+			GameManager.offense_queue = ["hyper_beam"]
 			GameManager.use_offense()
 			_clear_wave()],
 		[4.05, func(): _beam_log("Beam aktiv, Welle geräumt")],
@@ -390,6 +390,66 @@ func use_stats_steps() -> void:
 		_steps.insert(1 + i, [2.0 + i, func():
 			if GameManager.state == GameManager.State.DRAFT:
 				_pick_first()])
+
+
+## Powerup-Speicher: Einreihen, Abrufen der Reihe nach, Speicherbank-Karte, Überlauf.
+func use_stack_steps() -> void:
+	_steps = [
+		[1.0, func():
+			GameManager.start_run(1)
+			GameManager.max_hp = 99
+			GameManager.hp = 99
+			_autopilot = true
+			GameManager.collect("offense", "hyper_beam")
+			GameManager.collect("offense", "overdrive")
+			GameManager.collect("defense", "emp")
+			print("STACK Basis: off=", GameManager.offense_queue, " def=", GameManager.defense_queue, " cap=", GameManager.storage())],
+		[1.6, func(): _shot("stack_base")],
+		[2.0, func():
+			var ok: bool = GameManager.collect("offense", "hyper_beam")
+			print("STACK Überlauf eingereiht=", ok, " score=", GameManager.score)],
+		[2.3, func(): _shot("stack_overflow")],
+		[2.6, func():
+			for i in 3:
+				GameManager.apply_card(Cards.POOL.filter(func(c): return c.id == "storage")[0])
+			GameManager.collect("offense", "hyper_beam")
+			GameManager.collect("offense", "overdrive")
+			GameManager.collect("offense", "hyper_beam")
+			GameManager.collect("defense", "phase_shield")
+			GameManager.collect("defense", "emp")
+			print("STACK +3 Speicherbank: off=", GameManager.offense_queue, " def=", GameManager.defense_queue, " cap=", GameManager.storage())],
+		[3.2, func(): _shot("stack_full")],
+		[3.5, func():
+			GameManager.use_offense()
+			print("STACK nach LMB: off=", GameManager.offense_queue)],
+		[4.2, func(): _shot("stack_after_use")],
+		[4.5, func(): get_tree().quit()],
+	]
+
+
+## Teilen: Herausforderung aus "--vs=…" im Menü, Game Over, Link kopieren (Zwischenablage
+## wird danach wiederhergestellt).
+func use_share_steps() -> void:
+	var saved_clip := DisplayServer.clipboard_get()
+	_steps = [
+		[1.0, func():
+			print("SHARE challenge=", GameManager.challenge, " parse(kaputt)=", Share.parse("x-1-2"), " fmt=", Share.fmt(1234567))
+			_shot("menu_challenge")],
+		[1.5, func():
+			GameManager.start_run(GameManager.challenge.get("difficulty", 1))
+			GameManager.score = 48230
+			GameManager.wave = 12
+			GameManager.hp = 1
+			GameManager.damage_player()],
+		[3.5, func(): _key(KEY_ENTER)],
+		[4.2, func():
+			get_tree().root.get_node("Main/UI/GameOverPanel")._share_button.pressed.emit()
+			print("SHARE clipboard=<<", DisplayServer.clipboard_get(), ">>")
+			_shot("share_copied")],
+		[4.6, func():
+			DisplayServer.clipboard_set(saved_clip)
+			get_tree().quit()],
+	]
 
 
 func _diff_run(d: int) -> void:

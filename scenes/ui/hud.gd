@@ -13,8 +13,18 @@ var _banner_sub := ""
 var _banner_t := 0.0
 var _slot_flash := {"offense": 0.0, "defense": 0.0}
 var _state_time := 0.0
-var _last_offense := ""
-var _last_defense := ""
+var _last_count := {"offense": 0, "defense": 0}
+var _note := ""
+var _note_color := Color.WHITE
+var _note_t := 0.0
+
+const POWER_SHORT := {"hyper_beam": "BEAM", "overdrive": "OVERDR.", "emp": "EMP", "phase_shield": "PHASE"}
+const SLOT_W := 300.0
+const SLOT_H := 84.0
+const MINI_W := 120.0
+const MINI_H := 58.0
+const SLOT_LEFT := 40.0
+const ROW_Y := {"offense": 868.0, "defense": 966.0}
 
 
 func _ready() -> void:
@@ -24,6 +34,10 @@ func _ready() -> void:
 	_font = UiTheme.font()
 	GameManager.banner.connect(_on_banner)
 	GameManager.slots_changed.connect(_on_slots)
+	GameManager.banner_small.connect(func(t: String, c: Color):
+		_note = t
+		_note_color = c
+		_note_t = 1.4)
 	GameManager.state_changed.connect(func(_s): _state_time = 0.0)
 
 
@@ -38,17 +52,17 @@ func _on_banner(title: String, sub: String) -> void:
 
 
 func _on_slots() -> void:
-	if GameManager.offense_slot != "" and GameManager.offense_slot != _last_offense:
-		_slot_flash.offense = 0.5
-	if GameManager.defense_slot != "" and GameManager.defense_slot != _last_defense:
-		_slot_flash.defense = 0.5
-	_last_offense = GameManager.offense_slot
-	_last_defense = GameManager.defense_slot
+	for kind in ["offense", "defense"]:
+		var n: int = GameManager.queue_of(kind).size()
+		if n > _last_count[kind]:
+			_slot_flash[kind] = 0.5
+		_last_count[kind] = n
 
 
 func _process(delta: float) -> void:
 	_state_time += delta
 	_banner_t = maxf(0.0, _banner_t - delta)
+	_note_t = maxf(0.0, _note_t - delta)
 	for k in _slot_flash:
 		_slot_flash[k] = maxf(0.0, _slot_flash[k] - delta)
 	queue_redraw()
@@ -139,30 +153,54 @@ func _draw_boss() -> void:
 
 
 func _draw_slots() -> void:
-	_slot(Rect2(960 - 330, 960, 310, 84), "LMB · OFFENSIV", GameManager.offense_slot, _slot_flash.offense)
-	_slot(Rect2(960 + 20, 960, 310, 84), "RMB · DEFENSIV", GameManager.defense_slot, _slot_flash.defense)
-	# Streif-Reaktor: Ladeleiste unter dem Offensiv-Slot
+	# Unten links: LMB über RMB, dahinter (rechts) die eingereihten Powerups
+	_slot_row("offense", "LMB · OFFENSIV")
+	_slot_row("defense", "RMB · DEFENSIV")
+	# Streif-Reaktor: Ladeleiste über dem Offensiv-Slot
 	if GameManager.stat("graze") > 0:
-		var r := Rect2(960 - 330, 1052, 310, 8)
+		var r := Rect2(SLOT_LEFT, ROW_Y.offense - 16, SLOT_W, 8)
 		var k := float(GameManager.graze_charge) / GameManager.GRAZE_FULL
 		draw_rect(r, Color(0, 0, 0, 0.6))
 		draw_rect(Rect2(r.position, Vector2(r.size.x * k, r.size.y)), Color(1.0, 0.8, 0.2) if k < 1.0 else Color(1, 1, 1))
-		_text(Vector2(r.position.x - 92, r.end.y + 2), "STREIF", 16, Color(1.0, 0.8, 0.2), HORIZONTAL_ALIGNMENT_LEFT, -1, 6)
-	# aktive Powerups als Leisten über den Slots
+		_text(Vector2(r.end.x + 10, r.end.y + 2), "STREIF", 16, Color(1.0, 0.8, 0.2), HORIZONTAL_ALIGNMENT_LEFT, -1, 6)
+	# Hinweis "Speicher voll"
+	if _note_t > 0.0:
+		var a := clampf(_note_t / 0.4, 0.0, 1.0)
+		_text(Vector2(SLOT_LEFT, ROW_Y.offense - 34), _note, 20, Color(_note_color.r, _note_color.g, _note_color.b, a), HORIZONTAL_ALIGNMENT_LEFT, -1, 6)
+	# aktive Powerups als Leisten unten rechts
 	var player = GameManager.player
 	if player == null:
 		return
-	var y := 930.0
+	var y := 1040.0
 	for p in player.active_powers():
 		var c: Color = GameManager.POWER_COLORS[p[0]]
-		var r := Rect2(960 - 200, y, 400, 12)
+		var r := Rect2(1880 - 400, y, 400, 12)
 		draw_rect(r, Color(0, 0, 0, 0.6))
 		draw_rect(Rect2(r.position, Vector2(r.size.x * p[1], r.size.y)), c)
-		_text(Vector2(960 - 200, y - 6), GameManager.POWER_NAMES[p[0]].to_upper(), 18, c, HORIZONTAL_ALIGNMENT_LEFT, -1, 6)
+		_text(Vector2(1880 - 400, y - 6), GameManager.POWER_NAMES[p[0]].to_upper(), 18, c, HORIZONTAL_ALIGNMENT_LEFT, -1, 6)
 		y -= 40
 
 
-func _slot(r: Rect2, label: String, power: String, flash: float) -> void:
+func _slot_row(kind: String, label: String) -> void:
+	var q: Array = GameManager.queue_of(kind)
+	var cap: int = GameManager.storage()
+	var y: float = ROW_Y[kind]
+	var main := Rect2(SLOT_LEFT, y, SLOT_W, SLOT_H)
+	_slot(main, label, q[0] if not q.is_empty() else "", _slot_flash[kind], "%d/%d" % [q.size(), cap])
+	# Warteschlange: Platz 2..cap nach rechts, belegte farbig, freie nur als Umriss
+	for i in range(1, cap):
+		var r := Rect2(main.end.x + 10 + (i - 1) * (MINI_W + 10), y + (SLOT_H - MINI_H) / 2.0, MINI_W, MINI_H)
+		if i < q.size():
+			var c: Color = GameManager.POWER_COLORS[q[i]]
+			draw_rect(r, PANEL_BG)
+			draw_rect(r, Color(c.r, c.g, c.b, 0.85), false, 3.0)
+			_text(r.position + Vector2(0, 38), POWER_SHORT[q[i]], 20, c, HORIZONTAL_ALIGNMENT_CENTER, MINI_W, 0)
+		else:
+			draw_rect(r, Color(0.02, 0.02, 0.06, 0.45))
+			draw_rect(r, Color(0.35, 0.38, 0.5, 0.45), false, 2.0)
+
+
+func _slot(r: Rect2, label: String, power: String, flash: float, count := "") -> void:
 	var c: Color = GameManager.POWER_COLORS.get(power, Color(0.35, 0.38, 0.5))
 	draw_rect(r, PANEL_BG)
 	if flash > 0.0:
@@ -170,6 +208,8 @@ func _slot(r: Rect2, label: String, power: String, flash: float) -> void:
 	var bw := 3.0 if power == "" else 4.0 + BeatSync.pulse * 2.0
 	draw_rect(r, c, false, bw)
 	_text(r.position + Vector2(16, 28), label, 18, DIM, HORIZONTAL_ALIGNMENT_LEFT, -1, 0)
+	if count != "":
+		_text(r.position + Vector2(0, 28), count, 18, DIM, HORIZONTAL_ALIGNMENT_RIGHT, r.size.x - 16, 0)
 	if power == "":
 		_text(r.position + Vector2(16, 66), "— leer —", 26, Color(0.4, 0.43, 0.55), HORIZONTAL_ALIGNMENT_LEFT, -1, 0)
 	else:

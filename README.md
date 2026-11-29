@@ -81,6 +81,19 @@ Bei der Zerstörung laufen Kettenexplosionen, alle Gegner-Bullets werden zu Punk
 | Sniper (grün) | 4 | Verfolgt dich träge mit dem Laser, rastet 1 Beat vorher ein und feuert dann eine schnelle 5er-Salve |
 | Heavies | 5, 10, 15, … | Dreadnought, Brutmutter, Prisma im Wechsel, siehe oben |
 
+## Ergebnis teilen
+
+Nach dem Game Over kopiert **ERGEBNIS TEILEN** einen Text mit Link in die Zwischenablage, z. B. für WhatsApp:
+
+> 🚀 PULSE DRIFT: 48.230 Punkte bis Welle 12 (Schwer)!
+> Schaffst du mehr? 👉 https://dasistdaniel.github.io/pulsedrift/?vs=DAN-48230-12-h
+
+Wer den Link öffnet, sieht im Menü die Herausforderung, die Schwierigkeit ist vorausgewählt, und nach dem Game Over steht dort „DAN GESCHLAGEN!“ oder wie viele Punkte noch fehlen. Code in `scripts/share.gd`. Test: `--share --vs=DAN-30000-9-n`.
+
+## Powerup-Speicher
+
+Powerups werden gesammelt und reihen sich ein: unten links steht LMB (offensiv) über RMB (defensiv), jeweils das nächste groß, die weiteren als kleine Kästchen dahinter. Jeder Klick zündet das vorderste. Pro Seite passen 2 hinein; die Karte **Speicherbank** (Selten, bis 3×) gibt je +1 Platz. Ist der Speicher voll, wird ein eingesammeltes Powerup zu 250 Punkten. Test: `--stack`.
+
 ## Legendäre Karten
 
 Sie erscheinen ab Welle 3 im Draft (Gewicht 3,5 gegenüber 60 für „Gewöhnlich“), jede höchstens einmal pro Run. Im Draft leuchten sie golden, dazu kommt eine Fanfare.
@@ -89,7 +102,7 @@ Sie erscheinen ab Welle 3 im Draft (Gewicht 3,5 gegenüber 60 für „Gewöhnlic
 |---|---|
 | Beat Drop | Auf jeden 4. Beat ein Ring aus 16 Projektilen (+1 Durchschlag) |
 | Phönix-Kern | Einmal pro Run: Ein tödlicher Treffer lässt dich mit 1 HP überleben, dazu EMP und 3 s Unverwundbarkeit. Im HUD zeigt ein goldenes „PHÖNIX“, dass er bereit ist. |
-| Streif-Reaktor | Bullets, die knapp an der Hitbox vorbeifliegen, geben +5 Punkte. Nach 40 Streifern gibt es ein Offensiv-Powerup (Ladeleiste unter dem LMB-Slot). |
+| Streif-Reaktor | Bullets, die knapp an der Hitbox vorbeifliegen, geben +5 Punkte. Nach 40 Streifern gibt es ein Offensiv-Powerup (Ladeleiste über dem LMB-Slot, nur wenn noch Speicher frei ist). |
 | Echo-Drohne | Umkreist das Schiff und feuert mit halber Feuerrate auf den nächsten Gegner |
 
 ## Web-Export

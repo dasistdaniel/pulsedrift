@@ -10,6 +10,7 @@ var _main_box: VBoxContainer
 var _settings: SettingsPanel
 var _scores: HighscorePanel
 var _info: Label
+var _challenge: Label
 var _subtitle: Label
 var _logo: Array = []
 var _diff_box: VBoxContainer
@@ -34,6 +35,13 @@ func _ready() -> void:
 		_logo.append(l)
 	_subtitle = _label("BULLET HELL · IN EINFACH", 32, CYAN)
 	_place_centered(_subtitle, 330)
+	# Herausforderung aus einem geteilten Link
+	var c: Dictionary = GameManager.challenge
+	_challenge = _label("", 24, Color(1.0, 0.8, 0.2), 6)
+	if not c.is_empty():
+		_challenge.text = "» %s FORDERT DICH HERAUS: %s PUNKTE · WELLE %d · %s «" % [
+			c.name, Share.fmt(c.score), c.wave, GameManager.DIFFICULTY_NAMES[c.difficulty]]
+	_place_centered(_challenge, 384)
 
 	_main_box = make_button_column(self, Vector2(960 - BUTTON_SIZE.x / 2, 440), [
 		["SPIELEN", _on_play],
@@ -113,6 +121,7 @@ func _on_state(s: int) -> void:
 func _show_settings(on: bool) -> void:
 	_main_box.visible = not on
 	_subtitle.visible = not on
+	_challenge.visible = not on
 	_scores.visible = false
 	_diff_box.visible = false
 	for l in _logo:
@@ -127,6 +136,7 @@ func _on_scores() -> void:
 	Sfx.play("ui_select", -6.0, 0.0, 0.9)
 	_main_box.visible = false
 	_subtitle.visible = false
+	_challenge.visible = false
 	_settings.visible = false
 	for l in _logo:
 		l.visible = false  # die volle Liste braucht den Platz
@@ -136,6 +146,7 @@ func _on_scores() -> void:
 func _on_play() -> void:
 	Sfx.play("ui_select", -6.0, 0.0, 0.9)
 	_main_box.visible = false
+	_challenge.visible = false
 	_refresh_difficulty()
 	_diff_box.visible = true
 
@@ -222,3 +233,4 @@ func _process(delta: float) -> void:
 	if visible:
 		_t += delta
 		_subtitle.modulate.a = 0.8 + 0.2 * sin(_t * 1.5)
+		_challenge.modulate.a = 0.75 + 0.25 * BeatSync.pulse

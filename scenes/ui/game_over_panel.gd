@@ -18,6 +18,9 @@ var _table: HighscoreTable
 var _table_box: VBoxContainer
 var _table_title: Label
 var _menu_button: Button
+var _share_button: Button
+var _versus: Label
+var _share_t := 0.0
 var _stats_panel: PanelContainer
 var _stats_grid: GridContainer
 var _cards_panel: PanelContainer
@@ -101,16 +104,30 @@ func _build_table() -> void:
 	_table = HighscoreTable.new()
 	_table.font_size = 26
 	_table_box.add_child(_table)
+	_versus = _label("", 24, Color(1.0, 0.8, 0.2))
+	_table_box.add_child(_versus)
+	var row := HBoxContainer.new()
+	row.alignment = BoxContainer.ALIGNMENT_CENTER
+	row.add_theme_constant_override("separation", 20)
+	_table_box.add_child(row)
+	_share_button = Button.new()
+	_share_button.text = "ERGEBNIS TEILEN"
+	_share_button.custom_minimum_size = Vector2(320, 72)
+	_share_button.focus_mode = Control.FOCUS_NONE
+	_share_button.mouse_entered.connect(func(): Sfx.play("ui_hover", -10.0, 0.05))
+	_share_button.pressed.connect(_share)
+	row.add_child(_share_button)
 	_menu_button = Button.new()
 	_menu_button.text = "HAUPTMENÜ"
-	_menu_button.custom_minimum_size = Vector2(480, 72)
-	_menu_button.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	_menu_button.custom_minimum_size = Vector2(320, 72)
 	_menu_button.focus_mode = Control.FOCUS_NONE
 	_menu_button.mouse_entered.connect(func(): Sfx.play("ui_hover", -10.0, 0.05))
 	_menu_button.pressed.connect(func():
 		Sfx.play("ui_select", -4.0, 0.0)
 		GameManager.to_title())
-	_table_box.add_child(_menu_button)
+	row.add_child(_menu_button)
+	var hint := _label("KOPIERT EINEN LINK MIT DEINEM ERGEBNIS – EINFACH BEI WHATSAPP EINFÜGEN", 16, DIM)
+	_table_box.add_child(hint)
 
 
 func _side_panel(x: float, title: String) -> Array:
@@ -248,7 +265,36 @@ func _show_table(rank: int) -> void:
 	_table_title.add_theme_color_override("font_color", GameManager.DIFFICULTY_COLORS[GameManager.difficulty])
 	_table.highlight = rank
 	_table.refresh()
+	_share_t = 0.0
+	_share_button.text = "ERGEBNIS TEILEN"
+	_versus.text = _versus_text()
+	_versus.visible = _versus.text != ""
 	_table_box.visible = true
+
+
+## Herausforderung aus dem Link: gleiche Schwierigkeit → geschlagen oder wie viel fehlt.
+func _beaten_name() -> String:
+	var c: Dictionary = GameManager.challenge
+	if c.is_empty() or c.difficulty != GameManager.difficulty or GameManager.score <= c.score:
+		return ""
+	return c.name
+
+
+func _versus_text() -> String:
+	var c: Dictionary = GameManager.challenge
+	if c.is_empty() or c.difficulty != GameManager.difficulty:
+		return ""
+	if GameManager.score > c.score:
+		return "%s GESCHLAGEN! (+%s)" % [c.name, Share.fmt(GameManager.score - c.score)]
+	return "NOCH %s PUNKTE BIS %s" % [Share.fmt(c.score - GameManager.score + 1), c.name]
+
+
+func _share() -> void:
+	var player_name: String = Highscores.last_name.substr(0, Highscores.NAME_LEN)
+	Share.copy(Share.make_text(player_name, GameManager.score, GameManager.wave, GameManager.difficulty, _beaten_name()))
+	Sfx.play("pickup", -4.0, 0.0, 1.2)
+	_share_button.text = "LINK KOPIERT ✓"
+	_share_t = 2.5
 
 
 func _select(i: int) -> void:
@@ -322,6 +368,10 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func _process(delta: float) -> void:
+	if _share_t > 0.0:
+		_share_t -= delta
+		if _share_t <= 0.0:
+			_share_button.text = "ERGEBNIS TEILEN"
 	if not visible or not _entry_box.visible:
 		return
 	_t += delta

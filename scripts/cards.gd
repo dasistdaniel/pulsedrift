@@ -17,6 +17,7 @@ const POOL := [
 	{"id": "gravity", "name": "Gravity Collector", "cat": "Schiff", "desc": "+50 % Magnet-Radius für Powerups", "rarity": Rarity.COMMON, "max": 3},
 	{"id": "hull", "name": "Reinforced Hull", "cat": "Schiff", "desc": "+1 Max-HP\nsofortige Reparatur", "rarity": Rarity.RARE, "max": 4},
 	{"id": "bass_emp", "name": "Bass-Boosted EMP", "cat": "Synergie", "desc": "EMP-Radius +35 %\nEMP regeneriert 1 Schildpunkt", "rarity": Rarity.EPIC, "max": 3},
+	{"id": "storage", "name": "Speicherbank", "cat": "Synergie", "desc": "+1 Speicherplatz für Offensiv-\nund Defensiv-Powerups", "rarity": Rarity.RARE, "max": 3},
 	{"id": "capacitor", "name": "Extended Capacitor", "cat": "Synergie", "desc": "Offensiv-Powerups halten +1,5 s länger", "rarity": Rarity.EPIC, "max": 3},
 	# Legendär: einzigartig (max 1), erst ab Welle 3
 	{"id": "beat_drop", "name": "Beat Drop", "cat": "Legendär", "desc": "Auf jeden 4. Beat feuert dein Schiff einen Ring aus 16 Projektilen", "rarity": Rarity.LEGENDARY, "max": 1},

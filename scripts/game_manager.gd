@@ -5,6 +5,7 @@ signal state_changed(state: int)
 signal hp_changed
 signal score_changed
 signal slots_changed
+signal banner_small(text: String, color: Color)   ## kurzer Hinweis über den Slots
 signal wave_started(wave: int)
 signal banner(title: String, subtitle: String)
 signal draft_requested(cards: Array)
@@ -43,6 +44,8 @@ const BASE_STATS := {
 	"drone": 0,
 }
 const GRAZE_RADIUS := 0.75      ## zusätzlicher Abstand zur Hitbox, der als "knapp verfehlt" zählt
+const BASE_STORAGE := 2       ## Powerups pro Slot ohne „Speicherbank“-Karte
+const OVERFLOW_SCORE := 250    ## Punkte für ein Powerup, das nicht mehr in den Speicher passt
 const GRAZE_FULL := 40          ## Streifer bis zum Gratis-Offensiv-Powerup
 const MAX_SHIELD := 3
 const BOSS_EVERY := 5   ## jede 5. Welle endet die Stage mit einem Heavy
@@ -70,11 +73,12 @@ var hp := 3
 var max_hp := 3
 var shield := 0
 var stats := {}
+var challenge := {}       ## Herausforderung aus einem geteilten Link: name, score, wave, difficulty
 var run := {}            ## Run-Statistik für den Game-Over-Screen (siehe reset_run)
 var taken_cards := {}
-var offense_slot := ""
+var offense_queue: Array = []   ## gesammelte Offensiv-Powerups, [0] = nächstes (LMB)
 var graze_charge := 0
-var defense_slot := ""
+var defense_queue: Array = []   ## gesammelte Defensiv-Powerups, [0] = nächstes (RMB)
 
 var _spawn_queue: Array = []
 var _wave_time := 0.0
@@ -91,6 +95,9 @@ func log_event(text: String) -> void:
 
 
 func _ready() -> void:
+	challenge = Share.read_challenge()
+	if not challenge.is_empty():
+		Settings.difficulty = challenge.difficulty  # Herausforderung vorauswählen (nicht speichern)
 	difficulty = Settings.difficulty
 	best_score = Highscores.best(difficulty_key())
 	reset_run()
@@ -111,8 +118,8 @@ func reset_run() -> void:
 	max_hp = 3
 	hp = max_hp
 	shield = 0
-	offense_slot = ""
-	defense_slot = ""
+	offense_queue = []
+	defense_queue = []
 	graze_charge = 0
 	boss = null
 	_spawn_queue.clear()
@@ -316,6 +323,7 @@ func apply_card(card: Dictionary) -> void:
 			stats.emp_radius *= 1.35
 			stats.emp_shield += 1
 		"capacitor": stats.offense_bonus += 1.5
+		"storage": slots_changed.emit()
 		"beat_drop": stats.beat_drop = 1
 		"phoenix": stats.phoenix = 1
 		"graze": stats.graze = 1
@@ -367,7 +375,7 @@ func on_graze(pos: Vector3) -> void:
 	arena.fx.spark(pos, Color(1, 1, 1), 2)
 	if graze_charge < GRAZE_FULL:
 		graze_charge += 1
-	if graze_charge >= GRAZE_FULL and offense_slot == "":
+	if graze_charge >= GRAZE_FULL and offense_queue.size() < storage():
 		graze_charge = 0
 		collect("offense", OFFENSE_POWERS.pick_random())
 		banner.emit("STREIF-REAKTOR", "Powerup geladen")
@@ -408,37 +416,48 @@ func roll_drop(pos: Vector3) -> void:
 	arena.spawn_pickup(pos, "offense" if offense else "defense", power)
 
 
-func collect(kind: String, power: String) -> void:
-	if kind == "offense":
-		offense_slot = power
-	else:
-		defense_slot = power
+## Speicherplätze pro Slot (LMB und RMB getrennt): Basis + Karte „Speicherbank“.
+func storage() -> int:
+	return BASE_STORAGE + taken_cards.get("storage", 0)
+
+
+func queue_of(kind: String) -> Array:
+	return offense_queue if kind == "offense" else defense_queue
+
+
+## Reiht ein Powerup hinten ein. Ist der Speicher voll, gibt es stattdessen Punkte.
+## Rückgabe: true, wenn es eingereiht wurde.
+func collect(kind: String, power: String) -> bool:
+	var q := queue_of(kind)
+	if q.size() >= storage():
+		add_score(OVERFLOW_SCORE)
+		Sfx.play("pickup", -10.0, 0.0, 1.5)
+		banner_small.emit("+%d · SPEICHER VOLL" % OVERFLOW_SCORE, POWER_COLORS[power])
+		return false
+	q.append(power)
 	run.pickups += 1
-	Sfx.play("pickup", -4.0, 0.0)
+	Sfx.play("pickup", -4.0, 0.0, 1.0 + 0.08 * (q.size() - 1))
 	slots_changed.emit()
+	return true
 
 
 func use_offense() -> void:
-	if state != State.PLAYING:
-		return
-	if offense_slot == "":
-		Sfx.play("ui_hover", -10.0, 0.0, 0.5)
-		return
-	player.activate_power(offense_slot)
-	run.powers += 1
-	offense_slot = ""
-	slots_changed.emit()
+	_use("offense")
 
 
 func use_defense() -> void:
+	_use("defense")
+
+
+func _use(kind: String) -> void:
 	if state != State.PLAYING:
 		return
-	if defense_slot == "":
+	var q := queue_of(kind)
+	if q.is_empty():
 		Sfx.play("ui_hover", -10.0, 0.0, 0.5)
 		return
-	player.activate_power(defense_slot)
+	player.activate_power(q.pop_front())
 	run.powers += 1
-	defense_slot = ""
 	slots_changed.emit()
 
 

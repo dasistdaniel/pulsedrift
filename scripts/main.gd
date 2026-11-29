@@ -41,6 +41,10 @@ func _ready() -> void:
 				t.use_difficulty_steps()
 			if "--stats" in OS.get_cmdline_user_args():
 				t.use_stats_steps()
+			if "--stack" in OS.get_cmdline_user_args():
+				t.use_stack_steps()
+			if "--share" in OS.get_cmdline_user_args():
+				t.use_share_steps()
 			add_child(t)
 			_autotest = true
 
